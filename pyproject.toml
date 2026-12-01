@@ -64,6 +64,7 @@ extend-immutable-calls = ["shootout.domain.task.Limits"]
 "src/shootout/adapters/**" = ["TID251"]
 "src/shootout/cli.py" = ["TID251"]
 "tests/**" = ["TID251"]
+"scripts/**" = ["TID251", "E501"]
 
 [tool.pyright]
 include = ["src", "tests"]
