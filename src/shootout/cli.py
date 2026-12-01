@@ -11,6 +11,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from shootout.adapters.export.c1 import c1_json_schema, export_c1
 from shootout.adapters.harnesses.registry import create_harness, harness_names
 from shootout.adapters.models.scripted import ScriptedModelSource
 from shootout.adapters.tools.fixture_http import serve_fixtures
@@ -28,6 +29,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "tasks":
             _print_tasks()
             return 0
+        if args.command == "schema":
+            print(json.dumps(c1_json_schema(), indent=2))
+            return 0
         return asyncio.run(_run(args))
     except ShootoutError as exc:
         print(f"error: {exc}", file=sys.stderr)
@@ -38,6 +42,7 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="shootout", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("tasks", help="list the task suite")
+    commands.add_parser("schema", help="print the C1 trajectory JSON Schema")
     run = commands.add_parser("run", help="run tasks through one or more harnesses")
     run.add_argument("--harness", default="all", help=f"one of {harness_names()} or 'all'")
     run.add_argument("--task", default="all", help="a task id or 'all'")
@@ -89,7 +94,7 @@ def _write_trajectories(directory: Path, runs: Sequence[ScoredRun]) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     for run in runs:
         path = directory / f"{run.result.harness}-{run.result.task_id}.json"
-        path.write_text(json.dumps(run.result.to_c1(), indent=2) + "\n", encoding="utf-8")
+        path.write_text(json.dumps(export_c1(run.result), indent=2) + "\n", encoding="utf-8")
     print(f"wrote {len(runs)} trajectories to {directory}")
 
 
