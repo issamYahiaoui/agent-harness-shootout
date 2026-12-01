@@ -9,7 +9,8 @@ import sys
 
 TYPES = "build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test"
 PATTERN = re.compile(rf"^(?:{TYPES})(?:\([a-z0-9][a-z0-9-]*\))?!?: \S.{{0,98}}$")
-ALLOWED = re.compile(r"^(Merge (branch|pull request|remote-tracking branch) |Seed spec)")
+# Merge commits are skipped (`--no-merges`), including GitHub's synthetic pull request merge.
+ALLOWED = re.compile(r"^Seed spec")
 
 
 def bad_subjects(subjects: list[str]) -> list[str]:
@@ -19,7 +20,7 @@ def bad_subjects(subjects: list[str]) -> list[str]:
 def main() -> None:
     revision_range = sys.argv[1] if len(sys.argv) > 1 else "origin/main..HEAD"
     log = subprocess.run(
-        ["git", "log", "--format=%s", revision_range], capture_output=True, text=True, check=True
+        ["git", "log", "--no-merges", "--format=%s", revision_range], capture_output=True, text=True, check=True
     )
     bad = bad_subjects(log.stdout.splitlines())
     if bad:
