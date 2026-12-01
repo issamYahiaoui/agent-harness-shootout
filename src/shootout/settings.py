@@ -1,6 +1,8 @@
 """Runtime configuration, read from the environment (prefix `SHOOTOUT_`) and `.env`."""
 
-from pydantic import Field
+from typing import Literal, Self
+
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,10 +14,32 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000"]
     max_turns: int = Field(default=10, ge=1, le=50)
     timeout_s: float = Field(default=60.0, gt=0, le=600)
+    model: Literal["scripted", "openai-compatible"] = "scripted"
+    """Which model plays the agent: the keyless scripted fake, or a real provider."""
     model_delay_s: float = Field(default=0.0, ge=0, le=10)
     """Fixed delay added to every scripted model turn, so a live demo is watchable."""
+    model_base_url: str | None = None
+    """OpenAI-compatible base URL (contract C4), e.g. https://api.openai.com/v1."""
+    model_api_key: SecretStr | None = None
+    """Sent as the bearer token. Local servers that need no key can leave it unset."""
+    model_name: str | None = None
+    """The model id the provider expects, e.g. gpt-5-mini or llama3.2."""
+    model_provider: str = "openai"
+    """Reported as `gen_ai.provider.name`."""
+    model_input_cost_per_mtok: float = Field(default=0.0, ge=0)
+    model_output_cost_per_mtok: float = Field(default=0.0, ge=0)
+    """USD per million tokens, used for `cost_usd`. Zero reports a cost of 0."""
     otel_endpoint: str | None = None
     """OTLP/HTTP collector base URL, e.g. http://lgtm:4318. Telemetry stays off when it is
     unset or nothing listens there (the `obs` compose profile is down)."""
     git_commit: str = "unknown"
     """Attached to evaluation events so Grafana can show quality per commit."""
+
+    @model_validator(mode="after")
+    def _real_model_is_configured(self) -> Self:
+        if self.model == "openai-compatible" and not (self.model_base_url and self.model_name):
+            raise ValueError(
+                "SHOOTOUT_MODEL=openai-compatible needs SHOOTOUT_MODEL_BASE_URL "
+                "and SHOOTOUT_MODEL_NAME"
+            )
+        return self

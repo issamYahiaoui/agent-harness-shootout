@@ -10,7 +10,6 @@ from fastapi.responses import JSONResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
 from shootout.adapters.harnesses.registry import harness_names
-from shootout.adapters.models.scripted import ScriptedModelSource
 from shootout.adapters.persistence.database import create_engine
 from shootout.adapters.persistence.repository import SqlRunRepository
 from shootout.adapters.tools.fixture_http import serve_fixtures
@@ -23,14 +22,13 @@ from shootout.domain.errors import ShootoutError
 from shootout.domain.scoring import RunRecord
 from shootout.domain.task import Limits
 from shootout.settings import Settings
-from shootout.suite.scripts import SCRIPTS
 from shootout.suite.tasks import TASKS, get_task
-from shootout.wiring import wire
+from shootout.wiring import model_source, wire
 
 
 def create_app(settings: Settings | None = None, models: ModelSource | None = None) -> FastAPI:
     settings = settings or Settings()
-    models = models or ScriptedModelSource(SCRIPTS, delay_s=settings.model_delay_s)
+    models = models or model_source(settings)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None]:

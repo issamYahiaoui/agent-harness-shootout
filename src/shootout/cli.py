@@ -12,9 +12,10 @@ from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
 
+from pydantic import ValidationError
+
 from shootout.adapters.export.c1 import c1_json_schema, export_c1
 from shootout.adapters.harnesses.registry import harness_names
-from shootout.adapters.models.scripted import ScriptedModelSource
 from shootout.adapters.persistence.database import create_engine, upgrade
 from shootout.adapters.persistence.repository import SqlRunRepository
 from shootout.adapters.tools.fixture_http import serve_fixtures
@@ -26,9 +27,8 @@ from shootout.domain.errors import ShootoutError
 from shootout.domain.scoring import Standing, leaderboard
 from shootout.domain.task import Limits, Task
 from shootout.settings import Settings
-from shootout.suite.scripts import SCRIPTS
 from shootout.suite.tasks import TASKS, get_task
-from shootout.wiring import Wiring, wire
+from shootout.wiring import Wiring, model_source, wire
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -51,6 +51,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return asyncio.run(_run(args))
     except ShootoutError as exc:
         print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except ValidationError as exc:  # configuration from the environment
+        print(f"error: invalid configuration: {exc}", file=sys.stderr)
         return 2
 
 
@@ -83,7 +86,7 @@ async def _run(args: argparse.Namespace) -> int:
     limits = Limits(max_turns=args.max_turns, timeout_s=args.timeout)
     settings = Settings()
     with serve_fixtures(FIXTURES / "http") as base_url:
-        wiring = wire(settings, ScriptedModelSource(SCRIPTS), base_url)
+        wiring = wire(settings, model_source(settings), base_url)
         try:
             if args.store:
                 runs = await _run_and_store(settings, wiring, names, tasks, limits)
