@@ -6,6 +6,8 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
+    "aiosqlite>=0.21",
+    "alembic>=1.20",
     "claude-agent-sdk>=0.2.189",
     "fastapi>=0.165",
     "fastmcp>=4.2,<5",
@@ -13,9 +15,11 @@ dependencies = [
     "langchain-core>=1.8",
     "langgraph>=1.2",
     "openai-agents>=0.26",
+    "psycopg[binary]>=3.3",
     "pydantic>=2.12",
     "pydantic-ai-slim>=2.77",
     "pydantic-settings>=2.16",
+    "sqlalchemy[asyncio]>=2.1",
     "uvicorn>=0.55",
 ]
 
