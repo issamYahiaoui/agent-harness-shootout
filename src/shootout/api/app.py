@@ -9,12 +9,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
-from shootout.adapters.harnesses.registry import create_harness, harness_names
+from shootout.adapters.harnesses.registry import harness_names
 from shootout.adapters.models.scripted import ScriptedModelSource
 from shootout.adapters.persistence.database import create_engine
 from shootout.adapters.persistence.repository import SqlRunRepository
 from shootout.adapters.tools.fixture_http import serve_fixtures
-from shootout.adapters.tools.mcp_toolbox import FIXTURES, McpToolEnvironment
+from shootout.adapters.tools.mcp_toolbox import FIXTURES
 from shootout.api.schemas import RunView, StandingView, StartRun, TaskView
 from shootout.application.events import RunEvents
 from shootout.application.ports import ModelSource
@@ -25,6 +25,7 @@ from shootout.domain.task import Limits
 from shootout.settings import Settings
 from shootout.suite.scripts import SCRIPTS
 from shootout.suite.tasks import TASKS, get_task
+from shootout.wiring import wire
 
 
 def create_app(settings: Settings | None = None, models: ModelSource | None = None) -> FastAPI:
@@ -36,12 +37,15 @@ def create_app(settings: Settings | None = None, models: ModelSource | None = No
         engine = create_engine(settings.database_url)
         with ExitStack() as stack:
             base_url = stack.enter_context(serve_fixtures(FIXTURES / "http"))
+            wiring = wire(settings, models, base_url)
+            stack.callback(wiring.close)
             app.state.service = RunService(
-                harness_for=lambda name: create_harness(name, models),
+                harness_for=wiring.harness_for,
                 task_for=get_task,
-                tools=McpToolEnvironment(base_url),
+                tools=wiring.tools,
                 runs=SqlRunRepository(engine),
                 events=RunEvents(),
+                observer=wiring.observer,
             )
             yield
         await engine.dispose()

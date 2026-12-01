@@ -13,14 +13,13 @@ from dataclasses import asdict
 from pathlib import Path
 
 from shootout.adapters.export.c1 import c1_json_schema, export_c1
-from shootout.adapters.harnesses.registry import create_harness, harness_names
+from shootout.adapters.harnesses.registry import harness_names
 from shootout.adapters.models.scripted import ScriptedModelSource
 from shootout.adapters.persistence.database import create_engine, upgrade
 from shootout.adapters.persistence.repository import SqlRunRepository
 from shootout.adapters.tools.fixture_http import serve_fixtures
-from shootout.adapters.tools.mcp_toolbox import FIXTURES, McpToolEnvironment
+from shootout.adapters.tools.mcp_toolbox import FIXTURES
 from shootout.application.events import RunEvents
-from shootout.application.ports import ToolEnvironment
 from shootout.application.run_service import RunService
 from shootout.application.run_tasks import RunTasks, ScoredRun
 from shootout.domain.errors import ShootoutError
@@ -29,6 +28,7 @@ from shootout.domain.task import Limits, Task
 from shootout.settings import Settings
 from shootout.suite.scripts import SCRIPTS
 from shootout.suite.tasks import TASKS, get_task
+from shootout.wiring import Wiring, wire
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -81,16 +81,20 @@ async def _run(args: argparse.Namespace) -> int:
     names = harness_names() if args.harness == "all" else [args.harness]
     tasks = list(TASKS) if args.task == "all" else [get_task(args.task)]
     limits = Limits(max_turns=args.max_turns, timeout_s=args.timeout)
-    models = ScriptedModelSource(SCRIPTS)
+    settings = Settings()
     with serve_fixtures(FIXTURES / "http") as base_url:
-        tools = McpToolEnvironment(base_url)
-        if args.store:
-            runs = await _run_and_store(names, tasks, tools, limits)
-        else:
-            runs: list[ScoredRun] = []
-            for name in names:
-                use_case = RunTasks(create_harness(name, models), tools, limits)
-                runs.extend(await use_case.run_all(tasks))
+        wiring = wire(settings, ScriptedModelSource(SCRIPTS), base_url)
+        try:
+            if args.store:
+                runs = await _run_and_store(settings, wiring, names, tasks, limits)
+            else:
+                runs: list[ScoredRun] = []
+                for name in names:
+                    harness = wiring.harness_for(name)
+                    use_case = RunTasks(harness, wiring.tools, limits, wiring.observer)
+                    runs.extend(await use_case.run_all(tasks))
+        finally:
+            wiring.close()
     _print_report(runs)
     if args.out:
         _write_trajectories(args.out, runs)
@@ -98,16 +102,20 @@ async def _run(args: argparse.Namespace) -> int:
 
 
 async def _run_and_store(
-    names: Sequence[str], tasks: Sequence[Task], tools: ToolEnvironment, limits: Limits
+    settings: Settings,
+    wiring: Wiring,
+    names: Sequence[str],
+    tasks: Sequence[Task],
+    limits: Limits,
 ) -> list[ScoredRun]:
-    engine = create_engine(Settings().database_url)
-    models = ScriptedModelSource(SCRIPTS)
+    engine = create_engine(settings.database_url)
     service = RunService(
-        harness_for=lambda name: create_harness(name, models),
+        harness_for=wiring.harness_for,
         task_for=get_task,
-        tools=tools,
+        tools=wiring.tools,
         runs=SqlRunRepository(engine),
         events=RunEvents(),
+        observer=wiring.observer,
     )
     try:
         return [await service.execute(name, task.id, limits) for name in names for task in tasks]
@@ -146,11 +154,13 @@ def _print_leaderboard(standings: Sequence[Standing]) -> None:
 def _serve(args: argparse.Namespace) -> int:
     import uvicorn
 
+    from shootout.adapters.telemetry.logs import configure_json_logging
     from shootout.api.app import create_app
 
+    configure_json_logging()
     if args.migrate:
         upgrade(Settings().database_url)
-    uvicorn.run(create_app(), host=args.host, port=args.port)
+    uvicorn.run(create_app(), host=args.host, port=args.port, log_config=None)
     return 0
 
 

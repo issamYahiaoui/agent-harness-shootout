@@ -10,6 +10,8 @@ from typing import Any, override
 from shootout.application.events import EventKind, RunEvent, RunEvents
 from shootout.application.ports import (
     AgentHarness,
+    NoRunObserver,
+    RunObserver,
     RunRepository,
     ToolBox,
     ToolEnvironment,
@@ -63,7 +65,9 @@ class RunService:
         runs: RunRepository,
         events: RunEvents,
         spawn: Spawn | None = None,
+        observer: RunObserver | None = None,
     ) -> None:
+        self._observer = observer or NoRunObserver()
         self._harness_for = harness_for
         self._task_for = task_for
         self._tools = tools
@@ -119,6 +123,7 @@ class RunService:
             result = await harness.run(task, ObservedToolBox(toolbox, publish), limits)
         scored = score(task, replace(result, run_id=record.id))
         await self._runs.finish(record.id, scored)
+        self._observer.run_scored(task, scored)
         publish(RunEvent(EventKind.FINISHED, {"passed": scored.passed}))
         asyncio.get_running_loop().call_later(EVENT_RETENTION_S, self._events.forget, record.id)
         return scored

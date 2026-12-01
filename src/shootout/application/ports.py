@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
+from typing import override
 
 from shootout.domain.messages import Message, ModelResponse, ToolSpec
 from shootout.domain.scoring import RunRecord, ScoredRun
@@ -85,3 +86,16 @@ class RunRepository(ABC):
     @abstractmethod
     async def finished(self) -> list[ScoredRun]:
         """Every finished run, oldest first."""
+
+
+class RunObserver(ABC):
+    """Told about every scored run, e.g. to emit evaluation telemetry. Must not raise."""
+
+    @abstractmethod
+    def run_scored(self, task: Task, scored: ScoredRun) -> None: ...
+
+
+class NoRunObserver(RunObserver):
+    @override
+    def run_scored(self, task: Task, scored: ScoredRun) -> None:
+        return None
