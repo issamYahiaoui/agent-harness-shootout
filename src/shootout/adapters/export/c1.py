@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from shootout.domain.trajectory import JsonValue, RunResult
+from shootout.domain.trajectory import JsonValue, RunResult, Step, StopReason, Usage
 
 
 class _Strict(BaseModel):
@@ -54,3 +54,27 @@ def export_c1(result: RunResult) -> dict[str, Any]:
 
 def c1_json_schema() -> dict[str, Any]:
     return C1Trajectory.model_json_schema()
+
+
+def import_c1(document: Any, error: str | None = None) -> RunResult:
+    """Rebuild a run result from a stored C1 document (validated first)."""
+    doc = C1Trajectory.model_validate(document)
+    return RunResult(
+        run_id=doc.run_id,
+        task_id=doc.task_id,
+        harness=doc.harness,
+        model=doc.model,
+        steps=tuple(
+            Step(s.index, s.name, s.arguments, s.result, s.error, s.duration_ms) for s in doc.steps
+        ),
+        final_answer=doc.final_answer,
+        stop_reason=StopReason(doc.stop_reason),
+        usage=Usage(
+            doc.usage.input_tokens,
+            doc.usage.output_tokens,
+            doc.usage.cached_tokens,
+            doc.usage.cost_usd,
+        ),
+        duration_ms=doc.duration_ms,
+        error=error,
+    )
