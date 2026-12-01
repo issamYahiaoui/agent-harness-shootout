@@ -1,6 +1,6 @@
 """Fail if any commit subject in a range is not a conventional commit (STANDARDS 4.14).
 
-    uv run python scripts/check_commits.py origin/main..HEAD
+uv run python scripts/check_commits.py origin/main..HEAD
 """
 
 import re
