@@ -64,7 +64,11 @@ class ClaudeAgentHarness(AgentHarness):
         sequencer = TurnSequencer()
         bridge = _Bridge(model, recorder, sequencer)
         async with serve_messages_endpoint(bridge.respond, TOOL_PREFIX) as base_url:
-            with tempfile.TemporaryDirectory(prefix="shootout-claude-") as home:
+            # The CLI can still be writing to its config dir as it exits; a leftover file
+            # must not turn a finished run into an error.
+            with tempfile.TemporaryDirectory(
+                prefix="shootout-claude-", ignore_cleanup_errors=True
+            ) as home:
                 options = ClaudeAgentOptions(
                     tools=[],
                     mcp_servers={
