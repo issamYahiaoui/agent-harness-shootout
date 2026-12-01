@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#1f2328" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Shootout logo">
+  <title>Shootout</title>
+  <!-- two crossed foils with guards -->
+  <path d="M4 4 L18 18"/>
+  <path d="M20 4 L6 18"/>
+  <path d="M15.5 20.5 L20.5 15.5"/>
+  <path d="M8.5 20.5 L3.5 15.5"/>
+  <circle cx="12" cy="11" r="1.4" stroke="#e4572e"/>
+</svg>

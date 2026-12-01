@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="Shootout: the same ten agent tasks run through five harnesses, with trajectories, tokens, latency and success side by side.">
+  <title>Shootout</title>
+  <rect width="1280" height="320" fill="#ffffff"/>
+  <rect x="0" y="0" width="1280" height="6" fill="#e4572e"/>
+  <g transform="translate(96 88) scale(6)" fill="none" stroke="#1f2328" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 4 L18 18"/>
+    <path d="M20 4 L6 18"/>
+    <path d="M15.5 20.5 L20.5 15.5"/>
+    <path d="M8.5 20.5 L3.5 15.5"/>
+    <circle cx="12" cy="11" r="1.4" stroke="#e4572e"/>
+  </g>
+  <text x="300" y="168" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="76" font-weight="700" fill="#1f2328">Shootout</text>
+  <text x="302" y="218" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" fill="#59636e">The same ten agent tasks run through five harnesses, with trajectories,</text>
+  <text x="302" y="254" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" fill="#59636e">tokens, latency and success side by side.</text>
+</svg>
