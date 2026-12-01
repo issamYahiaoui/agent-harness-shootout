@@ -4,7 +4,8 @@ from pathlib import Path
 spec = importlib.util.spec_from_file_location(
     "check_commits", Path(__file__).resolve().parents[2] / "scripts" / "check_commits.py"
 )
-assert spec and spec.loader
+assert spec
+assert spec.loader
 check_commits = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check_commits)
 
