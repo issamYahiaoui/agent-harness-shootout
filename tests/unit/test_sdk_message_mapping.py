@@ -45,3 +45,19 @@ def test_langgraph_round_trip() -> None:
     assert roles == [Role.SYSTEM, Role.USER, Role.ASSISTANT, Role.TOOL, Role.ASSISTANT]
     assert messages[2].tool_calls == RESPONSE.tool_calls
     assert messages[4].content == "2"
+
+
+def test_openai_agents_round_trip() -> None:
+    from shootout.adapters.harnesses import openai_agents_harness as oa
+
+    response = oa.from_domain(RESPONSE)
+    assert response.usage.input_tokens_details.cached_tokens == 2
+    items = [item.model_dump(exclude_none=True) for item in response.output]
+    history = [
+        {"role": "user", "content": "What is 1 + 1?"},
+        *items,
+        {"type": "function_call_output", "call_id": "c1", "output": "2"},
+    ]
+    messages = oa.to_domain("Be brief.", history)  # pyright: ignore[reportArgumentType]
+    assert [m.role for m in messages] == [Role.SYSTEM, Role.USER, Role.ASSISTANT, Role.TOOL]
+    assert messages[2].tool_calls == RESPONSE.tool_calls
