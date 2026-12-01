@@ -31,3 +31,8 @@ class ScriptExhaustedError(ShootoutError):
     def __init__(self, task_id: str, turns: int) -> None:
         super().__init__(f"script for {task_id} has only {turns} turns")
         self.task_id = task_id
+
+
+class ModelOutputError(ShootoutError):
+    """A model returned something the port cannot represent, e.g. tool arguments that are not
+    a JSON object."""
