@@ -1,0 +1,87 @@
+"""End-to-end happy path over HTTP: start a run, stream it, read it, see it on the leaderboard."""
+
+import json
+import time
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+from shootout.api.app import create_app
+from shootout.settings import Settings
+
+
+def client(database_url: str) -> TestClient:
+    return TestClient(create_app(Settings(database_url=database_url)))
+
+
+def sse_events(body: str) -> list[tuple[str, object]]:
+    events: list[tuple[str, object]] = []
+    for block in body.strip().split("\n\n"):
+        lines = dict(line.split(": ", 1) for line in block.splitlines() if ": " in line)
+        if "event" in lines:
+            events.append((lines["event"], json.loads(lines["data"])))
+    return events
+
+
+def wait_finished(api: TestClient, run_id: str) -> dict[str, Any]:
+    for _ in range(200):
+        run = api.get(f"/runs/{run_id}").json()
+        if run["status"] == "finished":
+            return run
+        time.sleep(0.05)
+    raise AssertionError("run did not finish")
+
+
+def test_run_stream_and_leaderboard(database_url: str) -> None:
+    with client(database_url) as api:
+        assert "baseline" in api.get("/harnesses").json()
+        assert len(api.get("/tasks").json()) == 10
+
+        started = api.post("/runs", json={"harness": "baseline", "task_id": "open-orders-audit"})
+        assert started.status_code == 202
+        run_id = started.json()["id"]
+
+        with api.stream("GET", f"/runs/{run_id}/events") as stream:
+            events = sse_events(stream.read().decode())
+        kinds = [kind for kind, _ in events]
+        assert kinds == ["started", *["step"] * 6, "finished", "run"]
+        final = events[-1][1]
+        assert isinstance(final, dict)
+        assert final["passed"] is True
+        assert final["trajectory"]["run_id"] == run_id
+
+        run = wait_finished(api, run_id)
+        assert run["trajectory"]["stop_reason"] == "completed"
+
+        board = api.get("/leaderboard").json()
+        assert board[0]["harness"] == "baseline"
+        assert board[0]["runs"] == 1
+        assert board[0]["pass_rate"] == 1.0
+
+
+def test_finished_runs_replay_from_storage_after_restart(database_url: str) -> None:
+    with client(database_url) as api:
+        run_id = api.post("/runs", json={"harness": "baseline", "task_id": "calc-arithmetic"})
+        run_id = run_id.json()["id"]
+        wait_finished(api, run_id)
+    # A fresh app knows nothing in memory.
+    with client(database_url) as api, api.stream("GET", f"/runs/{run_id}/events") as stream:
+        kinds = [kind for kind, _ in sse_events(stream.read().decode())]
+    assert kinds == ["started", "step", "finished", "run"]
+
+
+def test_rejects_bad_input(database_url: str) -> None:
+    with client(database_url) as api:
+        assert (
+            api.post("/runs", json={"harness": "nope", "task_id": "calc-arithmetic"}).status_code
+            == 422
+        )
+        assert (
+            api.post(
+                "/runs", json={"harness": "baseline", "task_id": "x", "max_turns": 0}
+            ).status_code
+            == 422
+        )
+        assert api.post("/runs", json={"harness": "baseline", "task_id": "nope"}).status_code == 422
+        assert api.get("/runs/missing").status_code == 404
+        assert api.get("/runs/missing/events").status_code == 404
