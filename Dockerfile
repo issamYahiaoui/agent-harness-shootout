@@ -20,5 +20,10 @@ RUN useradd --create-home shootout
 COPY --from=builder /app/.venv /app/.venv
 ENV PATH="/app/.venv/bin:$PATH"
 USER shootout
+WORKDIR /home/shootout
+EXPOSE 8000
+HEALTHCHECK --interval=10s --timeout=3s --retries=5 \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
 ENTRYPOINT ["shootout"]
+# `docker run --rm image` runs the suite once; compose runs the API with `serve`.
 CMD ["run"]
