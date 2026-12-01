@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main, build]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint, typecheck, test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - run: make lint
+      - run: make typecheck
+      - run: make test
+      - run: uv run shootout run
+
+  docker:
+    name: Docker build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t agent-harness-shootout .
+      - run: docker run --rm agent-harness-shootout
