@@ -3,6 +3,8 @@
 from collections.abc import Callable
 
 from shootout.adapters.harnesses.baseline import BaselineHarness
+from shootout.adapters.harnesses.langgraph_harness import LangGraphHarness
+from shootout.adapters.harnesses.pydantic_ai_harness import PydanticAIHarness
 from shootout.application.ports import AgentHarness, ModelSource
 from shootout.domain.errors import UnknownHarnessError
 
@@ -10,6 +12,8 @@ type HarnessFactory = Callable[[ModelSource], AgentHarness]
 
 HARNESSES: dict[str, HarnessFactory] = {
     "baseline": BaselineHarness,
+    "langgraph": LangGraphHarness,
+    "pydantic-ai": PydanticAIHarness,
 }
 
 

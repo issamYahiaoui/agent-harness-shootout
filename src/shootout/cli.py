@@ -70,7 +70,7 @@ def _print_tasks() -> None:
 
 
 def _print_report(runs: Sequence[ScoredRun]) -> None:
-    header = f"{'harness':<10} {'task':<26} {'result':<6} {'stop':<11} {'steps':>5} "
+    header = f"{'harness':<12} {'task':<26} {'result':<6} {'stop':<11} {'steps':>5} "
     header += f"{'tokens in/out':>14} {'ms':>6}"
     print(header)
     print("-" * len(header))
@@ -78,7 +78,7 @@ def _print_report(runs: Sequence[ScoredRun]) -> None:
         r = run.result
         tokens = f"{r.usage.input_tokens}/{r.usage.output_tokens}"
         print(
-            f"{r.harness:<10} {r.task_id:<26} {'pass' if run.passed else 'FAIL':<6} "
+            f"{r.harness:<12} {r.task_id:<26} {'pass' if run.passed else 'FAIL':<6} "
             f"{r.stop_reason.value:<11} {len(r.steps):>5} {tokens:>14} {r.duration_ms:>6}"
         )
     passed = sum(run.passed for run in runs)
