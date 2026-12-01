@@ -1,6 +1,6 @@
 # Roadmap
 
-One milestone per working session. Do the first unchecked one, tick it, stop.
+Milestones toward a deliverable v1 (STANDARDS 4.16). After v1, work continues from `BACKLOG.md`.
 
 - [x] M1 Domain, ports, task suite, fake model, baseline harness, CI
 - [x] M2 Adapters for Pydantic AI and LangGraph with the shared contract tests
