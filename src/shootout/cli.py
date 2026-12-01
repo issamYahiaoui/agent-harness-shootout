@@ -9,16 +9,24 @@ import asyncio
 import json
 import sys
 from collections.abc import Sequence
+from dataclasses import asdict
 from pathlib import Path
 
 from shootout.adapters.export.c1 import c1_json_schema, export_c1
 from shootout.adapters.harnesses.registry import create_harness, harness_names
 from shootout.adapters.models.scripted import ScriptedModelSource
+from shootout.adapters.persistence.database import create_engine, upgrade
+from shootout.adapters.persistence.repository import SqlRunRepository
 from shootout.adapters.tools.fixture_http import serve_fixtures
 from shootout.adapters.tools.mcp_toolbox import FIXTURES, McpToolEnvironment
+from shootout.application.events import RunEvents
+from shootout.application.ports import ToolEnvironment
+from shootout.application.run_service import RunService
 from shootout.application.run_tasks import RunTasks, ScoredRun
 from shootout.domain.errors import ShootoutError
-from shootout.domain.task import Limits
+from shootout.domain.scoring import Standing, leaderboard
+from shootout.domain.task import Limits, Task
+from shootout.settings import Settings
 from shootout.suite.scripts import SCRIPTS
 from shootout.suite.tasks import TASKS, get_task
 
@@ -32,6 +40,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "schema":
             print(json.dumps(c1_json_schema(), indent=2))
             return 0
+        if args.command == "db":
+            upgrade(Settings().database_url)
+            print("database is at the latest migration")
+            return 0
+        if args.command == "serve":
+            return _serve(args)
+        if args.command == "leaderboard":
+            return asyncio.run(_leaderboard(args))
         return asyncio.run(_run(args))
     except ShootoutError as exc:
         print(f"error: {exc}", file=sys.stderr)
@@ -49,6 +65,15 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--max-turns", type=int, default=Limits().max_turns)
     run.add_argument("--timeout", type=float, default=Limits().timeout_s, help="seconds per run")
     run.add_argument("--out", type=Path, help="write each run as a C1 trajectory JSON file here")
+    run.add_argument("--store", action="store_true", help="also save runs to the database")
+    db = commands.add_parser("db", help="database commands")
+    db.add_argument("action", choices=["upgrade"], help="apply all migrations")
+    serve = commands.add_parser("serve", help="run the HTTP API")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--migrate", action="store_true", help="apply migrations first")
+    board = commands.add_parser("leaderboard", help="rebuild the leaderboard from stored runs")
+    board.add_argument("--json", type=Path, help="also write it as JSON here")
     return parser
 
 
@@ -59,14 +84,74 @@ async def _run(args: argparse.Namespace) -> int:
     models = ScriptedModelSource(SCRIPTS)
     with serve_fixtures(FIXTURES / "http") as base_url:
         tools = McpToolEnvironment(base_url)
-        runs: list[ScoredRun] = []
-        for name in names:
-            use_case = RunTasks(create_harness(name, models), tools, limits)
-            runs.extend(await use_case.run_all(tasks))
+        if args.store:
+            runs = await _run_and_store(names, tasks, tools, limits)
+        else:
+            runs: list[ScoredRun] = []
+            for name in names:
+                use_case = RunTasks(create_harness(name, models), tools, limits)
+                runs.extend(await use_case.run_all(tasks))
     _print_report(runs)
     if args.out:
         _write_trajectories(args.out, runs)
     return 0 if all(run.passed for run in runs) else 1
+
+
+async def _run_and_store(
+    names: Sequence[str], tasks: Sequence[Task], tools: ToolEnvironment, limits: Limits
+) -> list[ScoredRun]:
+    engine = create_engine(Settings().database_url)
+    models = ScriptedModelSource(SCRIPTS)
+    service = RunService(
+        harness_for=lambda name: create_harness(name, models),
+        task_for=get_task,
+        tools=tools,
+        runs=SqlRunRepository(engine),
+        events=RunEvents(),
+    )
+    try:
+        return [await service.execute(name, task.id, limits) for name in names for task in tasks]
+    finally:
+        await engine.dispose()
+
+
+async def _leaderboard(args: argparse.Namespace) -> int:
+    engine = create_engine(Settings().database_url)
+    try:
+        standings = leaderboard(await SqlRunRepository(engine).finished())
+    finally:
+        await engine.dispose()
+    _print_leaderboard(standings)
+    if args.json:
+        rows = [{**asdict(s), "pass_rate": round(s.pass_rate, 4)} for s in standings]
+        args.json.write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
+    return 0
+
+
+def _print_leaderboard(standings: Sequence[Standing]) -> None:
+    header = f"{'harness':<14} {'runs':>5} {'pass':>6} {'p50 ms':>7} {'p95 ms':>7} "
+    header += f"{'tokens in/out':>14} {'steps':>6}"
+    print(header)
+    print("-" * len(header))
+    for s in standings:
+        tokens = f"{s.mean_input_tokens:.0f}/{s.mean_output_tokens:.0f}"
+        print(
+            f"{s.harness:<14} {s.runs:>5} {s.pass_rate:>6.0%} {s.p50_ms:>7} {s.p95_ms:>7} "
+            f"{tokens:>14} {s.mean_steps:>6.1f}"
+        )
+    if not standings:
+        print("no stored runs yet: run `shootout run --store` or start runs through the API")
+
+
+def _serve(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from shootout.api.app import create_app
+
+    if args.migrate:
+        upgrade(Settings().database_url)
+    uvicorn.run(create_app(), host=args.host, port=args.port)
+    return 0
 
 
 def _print_tasks() -> None:
