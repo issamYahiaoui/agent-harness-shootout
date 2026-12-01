@@ -3,7 +3,7 @@
 One milestone per working session. Do the first unchecked one, tick it, stop.
 
 - [x] M1 Domain, ports, task suite, fake model, baseline harness, CI
-- [ ] M2 Adapters for Pydantic AI and LangGraph with the shared contract tests
+- [x] M2 Adapters for Pydantic AI and LangGraph with the shared contract tests
 - [ ] M3 Adapters for Claude Agent SDK and OpenAI Agents SDK; C1 export
 - [ ] M4 FastAPI endpoints, Postgres persistence, streaming events, docker compose
 - [ ] M5 Next.js UI: run, compare, leaderboard
