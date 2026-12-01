@@ -1,4 +1,4 @@
-.PHONY: dev test lint typecheck format run serve docker stats bench numbers numbers-check commits web-check
+.PHONY: dev test lint typecheck format run serve docker stats bench numbers numbers-check commits web-check demo
 
 dev:
 	uv sync
@@ -46,3 +46,7 @@ commits:
 
 web-check:
 	cd web && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test
+
+# README demo and walkthrough video, from the Playwright scripts in web/demo/ (STANDARDS 4.15).
+demo:
+	bash scripts/demo.sh
