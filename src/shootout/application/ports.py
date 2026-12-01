@@ -6,6 +6,7 @@ from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 
 from shootout.domain.messages import Message, ModelResponse, ToolSpec
+from shootout.domain.scoring import RunRecord, ScoredRun
 from shootout.domain.task import Limits, Task
 from shootout.domain.trajectory import JsonValue, RunResult
 
@@ -67,3 +68,20 @@ class AgentHarness(ABC):
 
     @abstractmethod
     async def run(self, task: Task, tools: ToolBox, limits: Limits) -> RunResult: ...
+
+
+class RunRepository(ABC):
+    """Stored runs. The leaderboard is computed from what is stored here."""
+
+    @abstractmethod
+    async def add(self, record: RunRecord) -> None: ...
+
+    @abstractmethod
+    async def finish(self, record_id: str, scored: ScoredRun) -> None: ...
+
+    @abstractmethod
+    async def get(self, record_id: str) -> RunRecord | None: ...
+
+    @abstractmethod
+    async def finished(self) -> list[ScoredRun]:
+        """Every finished run, oldest first."""
