@@ -81,6 +81,7 @@ flowchart LR
   B & PA & LG & OA --> M{{ChatModel port}}
   CA -- Messages API over local HTTP --> EP[local endpoint] --> M
   M --> F[scripted fake model]
+  M -. SHOOTOUT_MODEL=openai-compatible .-> P[OpenAI-compatible provider]
   B & PA & LG & OA & CA --> T{{ToolBox port}}
   T --> MCP[FastMCP tools: calculator, search, fetch, notebook]
   MCP --> HTTP[fixture HTTP server]
@@ -127,6 +128,29 @@ flowchart LR
 
 The contract suite, the telemetry test and the benchmark pick it up from the registry.
 
+### Running against a real model
+
+The scripted fake is the default and needs no key. Any OpenAI-compatible chat completions
+endpoint (OpenAI, a gateway, Ollama, vLLM, or `llm-replay-proxy`) can play the model instead;
+base URL and key are configuration (contract C4), and all five harnesses use it through the
+same `ChatModel` port:
+
+```bash
+export SHOOTOUT_MODEL=openai-compatible
+export SHOOTOUT_MODEL_BASE_URL=https://api.openai.com/v1   # or http://localhost:11434/v1
+export SHOOTOUT_MODEL_API_KEY=sk-...                       # leave unset for a local server
+export SHOOTOUT_MODEL_NAME=gpt-5-mini
+uv run shootout run --harness all
+```
+
+`SHOOTOUT_MODEL_INPUT_COST_PER_MTOK` and `SHOOTOUT_MODEL_OUTPUT_COST_PER_MTOK` (USD per million
+tokens) fill in `cost_usd`; without them cost is reported as 0. Tool arguments the model writes
+are validated with Pydantic; arguments that are not a JSON object end the run with an error
+instead of reaching a tool. CI never calls a provider: `tests/contract/test_openai_compatible_suite.py`
+runs every harness through the real adapter against a local HTTP fake, and
+`tests/integration/test_openai_compatible.py` replays a chat completions response in the
+documented format (`tests/fixtures/openai/`).
+
 ### Regenerating the leaderboard
 
 Runs started through the API or with `shootout run --store` are stored. One command rebuilds
@@ -160,7 +184,8 @@ the leaderboard from them: `uv run shootout leaderboard` (add `--json leaderboar
 
 ## When not to use this
 
-- To pick a model, or to measure how well an agent reasons: the fake model does the reasoning.
+- To pick a model, or to measure how well an agent reasons: by default the fake model does the
+  reasoning, and the real-model mode runs only ten small tasks.
 - To measure provider latency, streaming or retry behaviour: the bridges skip the vendor clients.
 - For long-horizon tasks, sub-agents or code execution: out of scope; the tasks are 1 to 6 tool
   calls.
