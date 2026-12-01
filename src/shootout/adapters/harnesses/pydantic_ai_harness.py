@@ -13,6 +13,7 @@ import time
 from collections.abc import Callable, Coroutine
 from typing import Any, cast, override
 
+import pydantic_ai
 from pydantic_ai import Agent, Tool
 from pydantic_ai import messages as pai
 from pydantic_ai.models.function import AgentInfo, FunctionModel
@@ -25,7 +26,9 @@ from shootout.domain.messages import Message, ModelResponse, Role, ToolCall, Too
 from shootout.domain.task import Limits, Task
 from shootout.domain.trajectory import JsonValue, RunResult, Usage
 
-type ToolFunction = Callable[..., Coroutine[Any, Any, str]]
+# The shootout owns its terminal output (the CLI report); Pydantic AI's first-run banner
+# would land in the middle of it. This is the documented switch for that.
+pydantic_ai.BANNER_ENABLED = False
 
 
 class PydanticAIHarness(AgentHarness):
