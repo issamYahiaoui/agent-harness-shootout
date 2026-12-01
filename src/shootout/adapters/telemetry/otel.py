@@ -45,9 +45,6 @@ from shootout.domain.scoring import ScoredRun
 from shootout.domain.task import Limits, Task
 from shootout.domain.trajectory import JsonValue, RunResult, StopReason
 
-PROVIDER = "shootout.scripted"
-"""`gen_ai.provider.name` for the scripted fake. A real provider adapter sets its own."""
-
 
 @dataclass(frozen=True, slots=True)
 class Instruments:
@@ -223,13 +220,18 @@ class TracedChatModel(ChatModel):
     def name(self) -> str:
         return self._inner.name
 
+    @property
+    @override
+    def provider(self) -> str:
+        return self._inner.provider
+
     @override
     async def complete(
         self, messages: Sequence[Message], tools: Sequence[ToolSpec]
     ) -> ModelResponse:
         attributes = {
             gen_ai.OPERATION_NAME: gen_ai.CHAT,
-            gen_ai.PROVIDER_NAME: PROVIDER,
+            gen_ai.PROVIDER_NAME: self.provider,
             gen_ai.REQUEST_MODEL: self.name,
         }
         with self._i.tracer.start_as_current_span(

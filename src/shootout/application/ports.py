@@ -43,6 +43,11 @@ class ChatModel(ABC):
     @abstractmethod
     def name(self) -> str: ...
 
+    @property
+    @abstractmethod
+    def provider(self) -> str:
+        """Who serves the model, reported as `gen_ai.provider.name`."""
+
     @abstractmethod
     async def complete(
         self, messages: Sequence[Message], tools: Sequence[ToolSpec]
