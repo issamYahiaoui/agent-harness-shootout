@@ -3,7 +3,72 @@
 The same ten agent tasks run through five harnesses, with trajectories, tokens, latency and success side by side.
 
 > [!NOTE]
-> Under construction. See `SPEC.md` for what is being built and `ROADMAP.md` for progress.
+> Under construction. Milestone M1 is in: the domain, ports, task suite, scripted fake model
+> and the hand-written baseline harness. The SDK adapters, API, UI and dashboards follow; see
+> `ROADMAP.md`.
+
+## Quickstart
+
+Requires Python 3.12+ and [uv](https://github.com/astral-sh/uv). No API keys.
+
+```sh
+uv sync
+uv run shootout run                 # all tasks through every registered harness
+uv run shootout run --out runs/     # also write each run as a C1 trajectory JSON file
+```
+
+`make lint typecheck test` runs the checks CI runs. `docker build -t shootout . && docker run --rm shootout`
+runs the suite in a container.
+
+## How it works
+
+```mermaid
+flowchart LR
+  CLI[cli] --> UC[RunTasks use case]
+  UC --> H{{AgentHarness port}}
+  H --> B[baseline loop]
+  B --> M{{ChatModel port}}
+  M --> F[scripted fake model]
+  B --> T{{ToolBox port}}
+  T --> R[RecordingToolBox] --> MCP[FastMCP tool server]
+  MCP --> HTTP[fixture HTTP server]
+  UC --> C[checker per task]
+```
+
+- **Tasks.** Ten tasks over a fictional logistics company (`src/shootout/suite/`). Each
+  needs 1 to 6 tool calls and is judged by an exact, numeric-tolerance or contains checker.
+- **Tools.** `calculator`, `search` over fixture documents, `fetch` from a local fixture
+  HTTP server, and a stateful notebook (`notebook_write`, `notebook_read`). They are FastMCP
+  tools, called over MCP in-process; each run gets a fresh server, so notebook state never
+  leaks between runs.
+- **Fake model.** A script per task plays the model's side of the conversation. The tools
+  still run for real, so every harness is tested end to end without keys.
+- **Baseline.** `src/shootout/adapters/harnesses/baseline.py` is a plain loop: ask the model,
+  run the tools it asks for, repeat until it answers. It trims old tool exchanges whole when
+  the context grows past a budget. It is the reference the SDK adapters are measured against.
+- **Limits.** A step limit counts model requests; a timeout bounds the whole run. Both are
+  enforced by shared code every adapter goes through (`application/recorder.py`, ADR 0001),
+  and checked by one contract suite parameterised over all registered harnesses.
+- **Output.** Each run is a C1 trajectory: steps with arguments, results, errors and
+  durations, the final answer, the stop reason, token usage and wall time.
+
+## Adding a harness
+
+1. Write one adapter file in `src/shootout/adapters/harnesses/` that implements
+   `AgentHarness.run(task, tools, limits) -> RunResult`. Build a `RunRecorder`, give the SDK
+   tools that call through `RecordingToolBox`, call `recorder.begin_turn()` before each model
+   request, and return `await run_within_limits(recorder, body)`.
+2. Register it in `src/shootout/adapters/harnesses/registry.py`:
+
+   ```python
+   HARNESSES = {
+       "baseline": BaselineHarness,
+       "my-harness": MyHarness,
+   }
+   ```
+
+The contract suite in `tests/contract/` then runs against it automatically.
+
 
 <!-- SERIES:START -->
 ## Part of a series
