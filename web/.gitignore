@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.open-next/
+.wrangler/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.env
+.env*.local
+.dev.vars
+demo/out/*.webm
+demo/out/*-1x.png
+test-results/
