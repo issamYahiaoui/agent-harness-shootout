@@ -5,6 +5,7 @@ New adapters are covered automatically: the suite is parameterised over the regi
 
 import pytest
 
+from shootout.adapters.export.c1 import export_c1
 from shootout.adapters.harnesses.registry import create_harness, harness_names
 from shootout.adapters.models.scripted import FAKE_MODEL_NAME, ScriptedModelSource
 from shootout.adapters.tools.mcp_toolbox import McpToolEnvironment
@@ -18,6 +19,11 @@ from shootout.suite.tasks import TASKS, get_task
 
 pytestmark = pytest.mark.parametrize("harness_name", harness_names())
 
+TEARDOWN_ALLOWANCE_MS = {"claude-agent": 8000}
+"""How long a harness may take to wind down after its timeout fires. The Claude Agent SDK
+closes the CLI's stdin and waits for it to exit (about five seconds) before it kills it."""
+DEFAULT_TEARDOWN_ALLOWANCE_MS = 1500
+
 PROBE = Task("probe", "Probe task.", ContainsChecker(("ok",)), ())
 
 
@@ -26,9 +32,10 @@ def runner(
     tool_env: McpToolEnvironment,
     scripts: dict[str, tuple[ScriptedTurn, ...]] = SCRIPTS,
     limits: Limits = Limits(),
-    delay_s: float = 0.0,
+    stall_at_turn: int | None = None,
 ) -> RunTasks:
-    harness = create_harness(harness_name, ScriptedModelSource(scripts, delay_s=delay_s))
+    models = ScriptedModelSource(scripts, stall_at_turn=stall_at_turn)
+    harness = create_harness(harness_name, models)
     return RunTasks(harness, tool_env, limits)
 
 
@@ -82,14 +89,20 @@ async def test_exactly_enough_turns_completes(
 
 
 async def test_timeout_stops_the_run(harness_name: str, tool_env: McpToolEnvironment) -> None:
-    limits = Limits(timeout_s=0.15)
-    run = await runner(harness_name, tool_env, limits=limits, delay_s=0.1).run_one(
+    """The model answers turn 1, then hangs; the timeout ends the run with the first step kept.
+
+    The timeout leaves room for the slowest harness to start (the Claude Code CLI takes
+    about half a second), so every harness reaches the stall before the deadline.
+    """
+    limits = Limits(timeout_s=2.5)
+    run = await runner(harness_name, tool_env, limits=limits, stall_at_turn=2).run_one(
         get_task("notebook-roundtrip")
     )
     assert run.result.stop_reason is StopReason.TIMEOUT
     assert not run.passed
     assert len(run.result.steps) == 1
-    assert 100 <= run.result.duration_ms < 1000
+    allowance = TEARDOWN_ALLOWANCE_MS.get(harness_name, DEFAULT_TEARDOWN_ALLOWANCE_MS)
+    assert 2500 <= run.result.duration_ms < 2500 + allowance
 
 
 async def test_tool_errors_are_recorded_and_fed_back(
@@ -118,7 +131,7 @@ async def test_model_failure_ends_in_error(harness_name: str, tool_env: McpToolE
 
 async def test_exports_c1(harness_name: str, tool_env: McpToolEnvironment) -> None:
     run = await runner(harness_name, tool_env).run_one(get_task("search-founder"))
-    document = run.result.to_c1()
+    document = export_c1(run.result)  # validates against the C1 model
     assert document["schema_version"] == "1"
     assert document["stop_reason"] == "completed"
     assert document["steps"][0]["type"] == "tool_call"

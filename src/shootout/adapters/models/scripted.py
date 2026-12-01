@@ -21,10 +21,17 @@ class ScriptedModel(ChatModel):
     Token counts are estimated as characters / 4 so that usage is stable across runs.
     """
 
-    def __init__(self, task_id: str, script: Sequence[ScriptedTurn], delay_s: float = 0.0) -> None:
+    def __init__(
+        self,
+        task_id: str,
+        script: Sequence[ScriptedTurn],
+        delay_s: float = 0.0,
+        stall_at_turn: int | None = None,
+    ) -> None:
         self._task_id = task_id
         self._script = tuple(script)
         self._delay_s = delay_s
+        self._stall_at_turn = stall_at_turn
         self._position = 0
         self.received: list[tuple[Message, ...]] = []
         """The messages of every request, so tests can inspect what the harness sent."""
@@ -41,6 +48,8 @@ class ScriptedModel(ChatModel):
         self.received.append(tuple(messages))
         if self._delay_s:
             await asyncio.sleep(self._delay_s)
+        if self._stall_at_turn is not None and self._position + 1 >= self._stall_at_turn:
+            await asyncio.Event().wait()  # never answers: only a timeout ends the run
         if self._position >= len(self._script):
             raise ScriptExhaustedError(self._task_id, len(self._script))
         turn = self._script[self._position]
@@ -59,9 +68,17 @@ class ScriptedModel(ChatModel):
 
 
 class ScriptedModelSource(ModelSource):
-    def __init__(self, scripts: Mapping[str, Sequence[ScriptedTurn]], delay_s: float = 0.0) -> None:
+    """`delay_s` is added to every turn; from turn `stall_at_turn` (1-based) on, the model hangs."""
+
+    def __init__(
+        self,
+        scripts: Mapping[str, Sequence[ScriptedTurn]],
+        delay_s: float = 0.0,
+        stall_at_turn: int | None = None,
+    ) -> None:
         self._scripts = scripts
         self._delay_s = delay_s
+        self._stall_at_turn = stall_at_turn
 
     @property
     @override
@@ -70,7 +87,8 @@ class ScriptedModelSource(ModelSource):
 
     @override
     def for_task(self, task: Task) -> ScriptedModel:
-        return ScriptedModel(task.id, self._scripts.get(task.id, ()), self._delay_s)
+        script = self._scripts.get(task.id, ())
+        return ScriptedModel(task.id, script, self._delay_s, self._stall_at_turn)
 
 
 def _estimate_tokens(texts: Iterable[str]) -> int:
