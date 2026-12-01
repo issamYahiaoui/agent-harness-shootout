@@ -12,6 +12,18 @@ jobs:
   check:
     name: Lint, typecheck, test
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: shootout
+          POSTGRES_PASSWORD: shootout
+          POSTGRES_DB: shootout_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U shootout" --health-interval 5s --health-retries 10
+    env:
+      SHOOTOUT_TEST_POSTGRES_URL: postgresql+psycopg://shootout:shootout@localhost:5432/shootout_test
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -29,4 +41,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: docker build -t agent-harness-shootout .
-      - run: docker run --rm agent-harness-shootout
+      - run: docker run --rm agent-harness-shootout run --harness baseline
