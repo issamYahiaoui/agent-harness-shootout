@@ -3,7 +3,7 @@
 Ranked; one item per working session, top first (STANDARDS 4.16). New ideas go at the bottom.
 Each item lists why it matters and the check that says it is done.
 
-- [ ] **1. Real provider behind the `ChatModel` port (OpenAI-compatible chat completions).**
+- [x] **1. Real provider behind the `ChatModel` port (OpenAI-compatible chat completions).**
   Why: the shootout only runs on the scripted fake; a real model shows how harnesses differ when the model makes mistakes.
   Done when: `SHOOTOUT_MODEL=openai-compatible` with `SHOOTOUT_MODEL_BASE_URL` and `SHOOTOUT_MODEL_API_KEY` (contract C4) runs the suite through all five harnesses; an integration test replays a recorded response through a local HTTP fake; CI stays keyless; README documents it.
 - [ ] **2. Run the suite against a real model under a budget cap in the deployed demo.**
