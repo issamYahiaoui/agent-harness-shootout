@@ -6,11 +6,17 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
+    "claude-agent-sdk>=0.2.189",
+    "fastapi>=0.165",
     "fastmcp>=4.2,<5",
     "httpx>=0.28",
     "langchain-core>=1.8",
     "langgraph>=1.2",
+    "openai-agents>=0.26",
+    "pydantic>=2.12",
     "pydantic-ai-slim>=2.77",
+    "pydantic-settings>=2.16",
+    "uvicorn>=0.55",
 ]
 
 [project.scripts]
