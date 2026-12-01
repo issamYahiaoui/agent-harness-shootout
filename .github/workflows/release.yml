@@ -1,0 +1,164 @@
+# After CI passes on main: cut a release, refresh the numbers and the demo, deploy, smoke-test.
+name: Release
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.semantic.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+      - name: Start from v0.1.0 so versions stay below 1.0.0
+        run: |
+          if [ -z "$(git tag --list 'v*')" ]; then
+            git tag v0.1.0 "$(git rev-list --max-parents=0 HEAD | tail -1)"
+            git push origin v0.1.0
+          fi
+      - name: semantic-release
+        id: semantic
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git checkout -B main
+          npx --yes \
+            -p semantic-release@26.0.1 \
+            -p @semantic-release/changelog@7.0.0 \
+            -p @semantic-release/git@11.0.1 \
+            -p @semantic-release/exec@7.1.0 \
+            -p @semantic-release/github@12.0.11 \
+            -p conventional-changelog-conventionalcommits@10.4.1 \
+            semantic-release
+
+  refresh:
+    name: Refresh numbers and demo
+    needs: release
+    if: needs.release.outputs.version != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - run: go install github.com/boyter/scc/v3@v3.7.0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - uses: pnpm/action-setup@v5
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: uv sync --locked
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Measure (image size, tests, benchmark)
+        run: |
+          docker build -t agent-harness-shootout .
+          make stats IMAGE_SIZE_BYTES=$(docker image inspect agent-harness-shootout --format '{{.Size}}')
+          make bench
+      - name: Regenerate the demo and the walkthrough video
+        run: |
+          cd web && pnpm install --frozen-lockfile && npx playwright install --with-deps chromium && cd ..
+          make demo
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md docs/numbers assets/demo.gif assets/demo.png docs/walkthrough.mp4
+          git diff --cached --quiet || git commit -m "chore(release): refresh numbers and demo for v${{ needs.release.outputs.version }} [skip ci]"
+          git push origin HEAD:main
+
+  deploy:
+    name: Deploy to Cloudflare
+    needs: release
+    if: needs.release.outputs.version != ''
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      VERSION: ${{ needs.release.outputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Skip without Cloudflare secrets
+        id: secrets
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice title=Deploy skipped::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.secrets.outputs.skip != 'true'
+        with:
+          ref: v${{ needs.release.outputs.version }}
+      - uses: pnpm/action-setup@v5
+        if: steps.secrets.outputs.skip != 'true'
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v6
+        if: steps.secrets.outputs.skip != 'true'
+        with:
+          node-version: 22
+      - name: Deploy the API (Worker + Container)
+        if: steps.secrets.outputs.skip != 'true'
+        id: api
+        working-directory: deploy/api
+        env:
+          SHOOTOUT_DATABASE_URL: ${{ secrets.SHOOTOUT_DATABASE_URL }}
+        run: |
+          pnpm install --frozen-lockfile
+          if [ -n "$SHOOTOUT_DATABASE_URL" ]; then
+            echo "$SHOOTOUT_DATABASE_URL" | pnpm exec wrangler secret put SHOOTOUT_DATABASE_URL
+          fi
+          pnpm exec wrangler deploy --var GIT_COMMIT:"$GITHUB_SHA" | tee deploy.log
+          echo "url=$(grep -o 'https://[a-zA-Z0-9.-]*workers.dev' deploy.log | head -1)" >> "$GITHUB_OUTPUT"
+      - name: Deploy the web UI (OpenNext on Workers)
+        if: steps.secrets.outputs.skip != 'true'
+        id: web
+        working-directory: web
+        env:
+          NEXT_PUBLIC_API_URL: ${{ steps.api.outputs.url }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run deploy | tee deploy.log
+          echo "url=$(grep -o 'https://[a-zA-Z0-9.-]*workers.dev' deploy.log | head -1)" >> "$GITHUB_OUTPUT"
+      - name: Smoke test
+        if: steps.secrets.outputs.skip != 'true'
+        env:
+          API_URL: ${{ steps.api.outputs.url }}
+          WEB_URL: ${{ steps.web.outputs.url }}
+        run: bash scripts/smoke.sh "$API_URL" "$WEB_URL"
+      - name: Report a failed smoke test on the release
+        if: failure() && steps.secrets.outputs.skip != 'true'
+        run: |
+          body=$(gh release view "v$VERSION" --json body --jq .body)
+          gh release edit "v$VERSION" --notes "$body
+
+          > [!WARNING]
+          > The deploy or smoke test for this release failed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
