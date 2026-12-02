@@ -29,6 +29,15 @@ class Settings(BaseSettings):
     model_input_cost_per_mtok: float = Field(default=0.0, ge=0)
     model_output_cost_per_mtok: float = Field(default=0.0, ge=0)
     """USD per million tokens, used for `cost_usd`. Zero reports a cost of 0."""
+    rate_limit_runs: int | None = Field(default=None, ge=1)
+    """Runs one client may start per `rate_limit_window_s`. Unset: no rate limit."""
+    rate_limit_window_s: float = Field(default=3600.0, gt=0)
+    monthly_token_budget: int | None = Field(default=None, ge=1)
+    """Model tokens (input plus output) all runs may spend per calendar month, UTC. Unset: no
+    budget. Past either quota, `POST /runs` answers 429."""
+    client_ip_header: str | None = None
+    """Header carrying the client address behind a proxy, e.g. cf-connecting-ip on Cloudflare.
+    Only set it when the proxy overwrites the header; unset, the socket peer is used."""
     otel_endpoint: str | None = None
     """OTLP/HTTP collector base URL, e.g. http://lgtm:4318. Telemetry stays off when it is
     unset or nothing listens there (the `obs` compose profile is down)."""

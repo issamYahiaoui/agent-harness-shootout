@@ -17,6 +17,7 @@ from shootout.application.ports import (
     ToolEnvironment,
     ToolOutcome,
 )
+from shootout.application.quota import QuotaGate
 from shootout.domain.messages import ToolSpec
 from shootout.domain.scoring import RunRecord, ScoredRun, Standing, leaderboard, score
 from shootout.domain.task import Limits, Task
@@ -66,7 +67,9 @@ class RunService:
         events: RunEvents,
         spawn: Spawn | None = None,
         observer: RunObserver | None = None,
+        quota: QuotaGate | None = None,
     ) -> None:
+        self._quota = quota
         self._observer = observer or NoRunObserver()
         self._harness_for = harness_for
         self._task_for = task_for
@@ -76,10 +79,15 @@ class RunService:
         self._spawn = spawn or self._spawn_task
         self._background: set[asyncio.Task[None]] = set()
 
-    async def start(self, harness_name: str, task_id: str, limits: Limits) -> RunRecord:
-        """Raises `UnknownHarnessError` or `UnknownTaskError` before anything is stored."""
+    async def start(
+        self, harness_name: str, task_id: str, limits: Limits, client: str = "local"
+    ) -> RunRecord:
+        """Raises `UnknownHarnessError` or `UnknownTaskError`, then `RateLimitedError` or
+        `BudgetExhaustedError` from the quotas, before anything is stored."""
         harness = self._harness_for(harness_name)
         task = self._task_for(task_id)
+        if self._quota is not None:
+            await self._quota.admit(client)
         record = RunRecord(str(uuid.uuid4()), harness.name, task.id, datetime.now(UTC))
         await self._runs.add(record)
         self._events.publish(
@@ -123,6 +131,8 @@ class RunService:
             result = await harness.run(task, ObservedToolBox(toolbox, publish), limits)
         scored = score(task, replace(result, run_id=record.id))
         await self._runs.finish(record.id, scored)
+        if self._quota is not None:
+            await self._quota.charge(result.usage)
         self._observer.run_scored(task, scored)
         publish(RunEvent(EventKind.FINISHED, {"passed": scored.passed}))
         asyncio.get_running_loop().call_later(EVENT_RETENTION_S, self._events.forget, record.id)
