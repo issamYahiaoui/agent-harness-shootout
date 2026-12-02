@@ -9,9 +9,10 @@ Each item lists why it matters and the check that says it is done.
 - [x] **2. Run the suite against a real model under a budget cap in the deployed demo.**
   Why: STANDARDS 4.12 allows real providers only behind a rate limit and a monthly cap.
   Done when: the API enforces a per-IP rate limit and a monthly token budget stored in Postgres, rejects runs past either with 429, and tests cover both limits.
-- [ ] **3. Postgres via Neon and Cloudflare Hyperdrive for the deployed API.**
+- [x] **3. Postgres via Neon and Cloudflare Hyperdrive for the deployed API.**
   Why: the deployed container falls back to SQLite inside the container, so stored runs vanish when it sleeps.
   Done when: the deploy job binds a Hyperdrive configuration from secrets, the container reads its connection string, and the smoke test checks that a run survives a container restart.
+  Delivered with Neon connected to directly from the container: Hyperdrive serves only Worker code and a container cannot reach it (ADR 0007). The smoke test restarts the container and checks the run is still stored.
 - [ ] **4. Cross-replica live events with Postgres `LISTEN/NOTIFY`.**
   Why: live streams only work on the replica that started the run (ADR 0003).
   Done when: a `RunEvents` adapter over `LISTEN/NOTIFY` passes the existing events tests, plus a test with two app instances on one database where one streams a run the other started.
