@@ -131,11 +131,19 @@ jobs:
         working-directory: deploy/api
         env:
           SHOOTOUT_DATABASE_URL: ${{ secrets.SHOOTOUT_DATABASE_URL }}
+          SHOOTOUT_MODEL_BASE_URL: ${{ secrets.SHOOTOUT_MODEL_BASE_URL }}
+          SHOOTOUT_MODEL_NAME: ${{ secrets.SHOOTOUT_MODEL_NAME }}
+          SHOOTOUT_MODEL_API_KEY: ${{ secrets.SHOOTOUT_MODEL_API_KEY }}
+          SHOOTOUT_MONTHLY_TOKEN_BUDGET: ${{ secrets.SHOOTOUT_MONTHLY_TOKEN_BUDGET }}
         run: |
           pnpm install --frozen-lockfile
-          if [ -n "$SHOOTOUT_DATABASE_URL" ]; then
-            echo "$SHOOTOUT_DATABASE_URL" | pnpm exec wrangler secret put SHOOTOUT_DATABASE_URL
-          fi
+          # Optional secrets: Postgres, a real model (all three model secrets) and a budget.
+          for name in SHOOTOUT_DATABASE_URL SHOOTOUT_MODEL_BASE_URL SHOOTOUT_MODEL_NAME \
+            SHOOTOUT_MODEL_API_KEY SHOOTOUT_MONTHLY_TOKEN_BUDGET; do
+            if [ -n "${!name}" ]; then
+              printenv "$name" | pnpm exec wrangler secret put "$name"
+            fi
+          done
           pnpm exec wrangler deploy --var GIT_COMMIT:"$GITHUB_SHA" | tee deploy.log
           echo "url=$(grep -o 'https://[a-zA-Z0-9.-]*workers.dev' deploy.log | head -1)" >> "$GITHUB_OUTPUT"
       - name: Deploy the web UI (OpenNext on Workers)
