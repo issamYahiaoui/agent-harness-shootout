@@ -50,7 +50,9 @@ def _drop_all(url: str) -> None:
     async def drop() -> None:
         engine = create_engine(url)
         async with engine.begin() as connection:
-            await connection.execute(text("DROP TABLE IF EXISTS runs, alembic_version"))
+            await connection.execute(
+                text("DROP TABLE IF EXISTS runs, run_admissions, token_usage, alembic_version")
+            )
         await engine.dispose()
 
     asyncio.run(drop())
