@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "shootout-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-15",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  "services": [
+    {
+      // Self-reference binding used by OpenNext; the service name matches the worker name.
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "shootout-web",
+    },
+  ],
+  "observability": { "enabled": true },
+}

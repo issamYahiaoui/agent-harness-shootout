@@ -14,7 +14,11 @@ dependencies = [
     "httpx>=0.28",
     "langchain-core>=1.8",
     "langgraph>=1.2",
+    "openai>=3.61",
     "openai-agents>=0.26",
+    "opentelemetry-api>=1.45",
+    "opentelemetry-exporter-otlp-proto-http>=1.45",
+    "opentelemetry-sdk>=1.45",
     "psycopg[binary]>=3.3",
     "pydantic>=2.12",
     "pydantic-ai-slim>=2.77",
@@ -51,7 +55,10 @@ src = ["src", "tests"]
 select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "RUF", "PT", "ASYNC", "TID"]
 
 [tool.ruff.lint.flake8-bugbear]
-extend-immutable-calls = ["shootout.domain.task.Limits"]
+extend-immutable-calls = [
+    "shootout.domain.task.Limits",
+    "shootout.adapters.models.openai_compatible.Pricing",
+]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "fastmcp".msg = "The domain and application layers must not import SDKs."
@@ -61,6 +68,7 @@ extend-immutable-calls = ["shootout.domain.task.Limits"]
 "src/shootout/adapters/**" = ["TID251"]
 "src/shootout/cli.py" = ["TID251"]
 "tests/**" = ["TID251"]
+"scripts/**" = ["TID251", "E501"]
 
 [tool.pyright]
 include = ["src", "tests"]

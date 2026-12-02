@@ -1,0 +1,40 @@
+{
+  "id": "chatcmpl-shootout-1",
+  "object": "chat.completion",
+  "created": 1764547200,
+  "model": "gpt-5-mini-2025-08-07",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "refusal": null,
+        "annotations": [],
+        "tool_calls": [
+          {
+            "id": "call_kW3nT6o1",
+            "type": "function",
+            "function": { "name": "search", "arguments": "{\"query\": \"Kestrel founded\", \"limit\": 1}" }
+          },
+          {
+            "id": "call_p9QzV2c4",
+            "type": "function",
+            "function": { "name": "calculator", "arguments": "{\"expression\": \"1234 * 56\"}" }
+          }
+        ]
+      },
+      "logprobs": null,
+      "finish_reason": "tool_calls"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 412,
+    "completion_tokens": 58,
+    "total_tokens": 470,
+    "prompt_tokens_details": { "cached_tokens": 256, "audio_tokens": 0 },
+    "completion_tokens_details": { "reasoning_tokens": 0, "audio_tokens": 0 }
+  },
+  "service_tier": "default",
+  "system_fingerprint": null
+}

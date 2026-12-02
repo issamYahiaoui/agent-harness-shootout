@@ -6,6 +6,8 @@ from pathlib import Path
 import pytest
 
 from shootout.cli import main
+from shootout.suite.scripts import SCRIPTS
+from tests.openai_fake import ScriptedCompletions, serve
 
 
 def test_runs_the_suite_and_writes_c1_trajectories(
@@ -48,3 +50,29 @@ def test_leaderboard_regenerates_from_stored_runs(
     rows = json.loads(board.read_text())
     assert sorted(row["harness"] for row in rows) == ["baseline", "langgraph"]
     assert all(row["runs"] == 1 and row["pass_rate"] == 1.0 for row in rows)
+
+
+def test_runs_against_an_openai_compatible_provider(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with serve(ScriptedCompletions(SCRIPTS)) as fake:
+        monkeypatch.setenv("SHOOTOUT_MODEL", "openai-compatible")
+        monkeypatch.setenv("SHOOTOUT_MODEL_BASE_URL", fake.base_url)
+        monkeypatch.setenv("SHOOTOUT_MODEL_API_KEY", "sk-test")
+        monkeypatch.setenv("SHOOTOUT_MODEL_NAME", "fake-gpt")
+        code = main(
+            ["run", "--harness", "baseline", "--task", "search-founder", "--out", str(tmp_path)]
+        )
+    assert code == 0
+    assert "1/1 passed" in capsys.readouterr().out
+    assert fake.requests[0].headers["authorization"] == "Bearer sk-test"
+    document = json.loads((tmp_path / "baseline-search-founder.json").read_text())
+    assert document["model"] == "fake-gpt"
+
+
+def test_incomplete_provider_config_exits_2(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("SHOOTOUT_MODEL", "openai-compatible")
+    assert main(["run", "--task", "search-founder"]) == 2
+    assert "SHOOTOUT_MODEL_BASE_URL" in capsys.readouterr().err

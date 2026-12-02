@@ -12,6 +12,7 @@ from shootout.domain.task import Task
 from shootout.domain.trajectory import Usage
 
 FAKE_MODEL_NAME = "scripted-fake"
+FAKE_PROVIDER = "shootout.scripted"
 _CHARS_PER_TOKEN = 4
 
 
@@ -40,6 +41,11 @@ class ScriptedModel(ChatModel):
     @override
     def name(self) -> str:
         return FAKE_MODEL_NAME
+
+    @property
+    @override
+    def provider(self) -> str:
+        return FAKE_PROVIDER
 
     @override
     async def complete(

@@ -4,6 +4,8 @@ from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
+from datetime import datetime
+from typing import override
 
 from shootout.domain.messages import Message, ModelResponse, ToolSpec
 from shootout.domain.scoring import RunRecord, ScoredRun
@@ -41,6 +43,11 @@ class ChatModel(ABC):
     @property
     @abstractmethod
     def name(self) -> str: ...
+
+    @property
+    @abstractmethod
+    def provider(self) -> str:
+        """Who serves the model, reported as `gen_ai.provider.name`."""
 
     @abstractmethod
     async def complete(
@@ -85,3 +92,33 @@ class RunRepository(ABC):
     @abstractmethod
     async def finished(self) -> list[ScoredRun]:
         """Every finished run, oldest first."""
+
+
+class UsageLedger(ABC):
+    """What the quotas count: admissions per client and tokens per month."""
+
+    @abstractmethod
+    async def admissions_since(self, client: str, since: datetime) -> list[datetime]: ...
+
+    @abstractmethod
+    async def admit(self, client: str, at: datetime, forget_before: datetime) -> None:
+        """Record an admission; admissions before `forget_before` may be dropped."""
+
+    @abstractmethod
+    async def tokens_used(self, month: str) -> int: ...
+
+    @abstractmethod
+    async def add_tokens(self, month: str, tokens: int) -> None: ...
+
+
+class RunObserver(ABC):
+    """Told about every scored run, e.g. to emit evaluation telemetry. Must not raise."""
+
+    @abstractmethod
+    def run_scored(self, task: Task, scored: ScoredRun) -> None: ...
+
+
+class NoRunObserver(RunObserver):
+    @override
+    def run_scored(self, task: Task, scored: ScoredRun) -> None:
+        return None

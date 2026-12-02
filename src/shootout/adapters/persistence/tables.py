@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, DateTime, Index, String, Text
+from sqlalchemy import JSON, BigInteger, Boolean, DateTime, Index, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -28,3 +28,24 @@ class RunRow(Base):
     )
     """The run as a C1 document."""
     error: Mapped[str | None] = mapped_column(Text)
+
+
+class AdmissionRow(Base):
+    """One admitted run per row, for the per-client rate limit. Old rows are pruned."""
+
+    __tablename__ = "run_admissions"
+    __table_args__ = (Index("ix_run_admissions_client_admitted_at", "client", "admitted_at"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    client: Mapped[str] = mapped_column(String(64))
+    """A hash of the client address."""
+    admitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class TokenUsageRow(Base):
+    """Model tokens spent per calendar month, for the monthly budget."""
+
+    __tablename__ = "token_usage"
+
+    month: Mapped[str] = mapped_column(String(7), primary_key=True)
+    tokens: Mapped[int] = mapped_column(BigInteger)

@@ -1,0 +1,49 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+import { cn } from "@/lib/utils";
+
+const LINKS = [
+  { href: "/", label: "Run" },
+  { href: "/compare", label: "Compare" },
+  { href: "/leaderboard", label: "Leaderboard" },
+] as const;
+
+function isActive(pathname: string, href: string): boolean {
+  if (href === "/") return pathname === "/" || pathname.startsWith("/runs/");
+  return pathname.startsWith(href);
+}
+
+export function Nav() {
+  const pathname = usePathname();
+  return (
+    <header className="border-b">
+      <nav className="mx-auto flex h-12 max-w-6xl items-center gap-6 px-4" aria-label="Main">
+        <Link href="/" className="font-semibold tracking-tight">
+          🤺 Shootout
+        </Link>
+        <ul className="flex items-center gap-1 text-sm">
+          {LINKS.map(({ href, label }) => {
+            const active = isActive(pathname, href);
+            return (
+              <li key={href}>
+                <Link
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "rounded-md px-2.5 py-1.5 text-muted-foreground transition-colors hover:text-foreground",
+                    active && "bg-accent font-medium text-accent-foreground",
+                  )}
+                >
+                  {label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </header>
+  );
+}

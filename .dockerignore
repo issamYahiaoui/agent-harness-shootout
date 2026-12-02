@@ -7,3 +7,9 @@
 .coverage
 .env
 runs
+web
+deploy
+assets
+docs
+*.db
+node_modules

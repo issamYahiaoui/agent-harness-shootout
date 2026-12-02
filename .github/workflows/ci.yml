@@ -9,6 +9,25 @@ permissions:
   contents: read
 
 jobs:
+  commits:
+    name: Conventional commits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - name: Check commit subjects
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            BASE=$(git rev-list --max-parents=0 HEAD | tail -1)
+          fi
+          uv run --no-project python scripts/check_commits.py "$BASE..HEAD"
+
   check:
     name: Lint, typecheck, test
     runs-on: ubuntu-latest
@@ -35,6 +54,44 @@ jobs:
       - run: make test
       - run: uv run shootout run
 
+  numbers:
+    name: README numbers are current
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - run: go install github.com/boyter/scc/v3@v3.7.0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - run: make numbers-check
+
+  web:
+    name: Web UI
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v5
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
   docker:
     name: Docker build
     runs-on: ubuntu-latest
@@ -42,3 +99,4 @@ jobs:
       - uses: actions/checkout@v7
       - run: docker build -t agent-harness-shootout .
       - run: docker run --rm agent-harness-shootout run --harness baseline
+      - run: docker build -t agent-harness-shootout-web --build-arg NEXT_PUBLIC_API_URL=http://localhost:8000 web

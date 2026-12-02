@@ -9,5 +9,5 @@ htmlcov/
 dist/
 build/
 .env
-runs/
+/runs/
 *.db

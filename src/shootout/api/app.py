@@ -1,5 +1,6 @@
 """The FastAPI application and its composition root."""
 
+import math
 from collections.abc import AsyncGenerator
 from contextlib import ExitStack, asynccontextmanager
 from typing import Annotated
@@ -9,39 +10,45 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
-from shootout.adapters.harnesses.registry import create_harness, harness_names
-from shootout.adapters.models.scripted import ScriptedModelSource
+from shootout.adapters.harnesses.registry import harness_names
 from shootout.adapters.persistence.database import create_engine
 from shootout.adapters.persistence.repository import SqlRunRepository
+from shootout.adapters.persistence.usage_ledger import SqlUsageLedger
 from shootout.adapters.tools.fixture_http import serve_fixtures
-from shootout.adapters.tools.mcp_toolbox import FIXTURES, McpToolEnvironment
+from shootout.adapters.tools.mcp_toolbox import FIXTURES
 from shootout.api.schemas import RunView, StandingView, StartRun, TaskView
 from shootout.application.events import RunEvents
 from shootout.application.ports import ModelSource
+from shootout.application.quota import QuotaGate
 from shootout.application.run_service import RunService
 from shootout.domain.errors import ShootoutError
+from shootout.domain.quota import QuotaExceededError, RateLimit, TokenBudget
 from shootout.domain.scoring import RunRecord
 from shootout.domain.task import Limits
 from shootout.settings import Settings
-from shootout.suite.scripts import SCRIPTS
 from shootout.suite.tasks import TASKS, get_task
+from shootout.wiring import model_source, wire
 
 
 def create_app(settings: Settings | None = None, models: ModelSource | None = None) -> FastAPI:
     settings = settings or Settings()
-    models = models or ScriptedModelSource(SCRIPTS, delay_s=settings.model_delay_s)
+    models = models or model_source(settings)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         engine = create_engine(settings.database_url)
         with ExitStack() as stack:
             base_url = stack.enter_context(serve_fixtures(FIXTURES / "http"))
+            wiring = wire(settings, models, base_url)
+            stack.callback(wiring.close)
             app.state.service = RunService(
-                harness_for=lambda name: create_harness(name, models),
+                harness_for=wiring.harness_for,
                 task_for=get_task,
-                tools=McpToolEnvironment(base_url),
+                tools=wiring.tools,
                 runs=SqlRunRepository(engine),
                 events=RunEvents(),
+                observer=wiring.observer,
+                quota=_quota_gate(settings, SqlUsageLedger(engine)),
             )
             yield
         await engine.dispose()
@@ -59,6 +66,13 @@ def create_app(settings: Settings | None = None, models: ModelSource | None = No
     async def unprocessable(_request: Request, exc: ShootoutError) -> JSONResponse:
         return JSONResponse({"detail": str(exc)}, status_code=422)
 
+    @app.exception_handler(QuotaExceededError)
+    async def too_many_requests(_request: Request, exc: QuotaExceededError) -> JSONResponse:
+        retry_after = str(math.ceil(exc.retry_after_s))
+        return JSONResponse(
+            {"detail": str(exc)}, status_code=429, headers={"Retry-After": retry_after}
+        )
+
     @app.get("/health")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
@@ -72,12 +86,13 @@ def create_app(settings: Settings | None = None, models: ModelSource | None = No
         return [TaskView.of(task) for task in TASKS]
 
     @app.post("/runs", status_code=202)
-    async def start_run(body: StartRun, service: Service) -> RunView:
+    async def start_run(body: StartRun, service: Service, request: Request) -> RunView:
         limits = Limits(
             max_turns=body.max_turns or default_limits.max_turns,
             timeout_s=body.timeout_s or default_limits.timeout_s,
         )
-        return RunView.of(await service.start(body.harness, body.task_id, limits))
+        client = _client_address(request, settings.client_ip_header)
+        return RunView.of(await service.start(body.harness, body.task_id, limits, client))
 
     @app.get("/runs/{run_id}")
     async def get_run(record: Record) -> RunView:
@@ -104,6 +119,25 @@ def create_app(settings: Settings | None = None, models: ModelSource | None = No
         return [StandingView.of(standing) for standing in await service.leaderboard()]
 
     return app
+
+
+def _quota_gate(settings: Settings, ledger: SqlUsageLedger) -> QuotaGate | None:
+    rate = settings.rate_limit_runs
+    budget = settings.monthly_token_budget
+    if rate is None and budget is None:
+        return None
+    return QuotaGate(
+        ledger,
+        rate_limit=RateLimit(rate, settings.rate_limit_window_s) if rate is not None else None,
+        budget=TokenBudget(budget) if budget is not None else None,
+    )
+
+
+def _client_address(request: Request, header: str | None) -> str:
+    forwarded = request.headers.get(header) if header else None
+    if forwarded:
+        return forwarded.strip()
+    return request.client.host if request.client else "unknown"
 
 
 def _service(request: Request) -> RunService:

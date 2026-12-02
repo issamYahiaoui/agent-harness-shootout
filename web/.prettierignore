@@ -1,0 +1,8 @@
+node_modules
+.next
+.open-next
+.wrangler
+demo/out
+pnpm-lock.yaml
+next-env.d.ts
+cloudflare-env.d.ts

@@ -23,11 +23,41 @@ services:
       SHOOTOUT_DATABASE_URL: postgresql+psycopg://shootout:shootout@db:5432/shootout
       SHOOTOUT_CORS_ORIGINS: '["http://localhost:3000"]'
       SHOOTOUT_MODEL_DELAY_S: "0.4"
+      # Telemetry turns itself on only when this host exists: `--profile obs`.
+      SHOOTOUT_OTEL_ENDPOINT: http://lgtm:4318
+      SHOOTOUT_GIT_COMMIT: ${GIT_COMMIT:-local}
     ports:
       - "8000:8000"
     depends_on:
       db:
         condition: service_healthy
+      lgtm:
+        condition: service_started
+        required: false
+
+  web:
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000 # what the browser calls
+    environment:
+      INTERNAL_API_URL: http://api:8000 # what server components call inside compose
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+  lgtm:
+    image: grafana/otel-lgtm:0.41.2
+    profiles: ["obs"]
+    ports:
+      - "3001:3000" # Grafana (the web UI already uses 3000)
+      - "4318:4318" # OTLP over HTTP
+    environment:
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /otel-lgtm/grafana/conf/provisioning/dashboards/shootout/shootout.json
+    volumes:
+      - ./ops/grafana/dashboards:/otel-lgtm/grafana/conf/provisioning/dashboards/shootout:ro
+      - ./ops/grafana/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/shootout.yaml:ro
 
 volumes:
   db-data:
