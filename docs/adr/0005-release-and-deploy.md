@@ -24,7 +24,8 @@ from a developer machine. The repo is Python plus a Next.js UI.
 - The deploy job skips with a notice when `CLOUDFLARE_API_TOKEN` or `CLOUDFLARE_ACCOUNT_ID` is
   missing. After deploying it runs `scripts/smoke.sh` (health, one run end to end, leaderboard,
   the three UI pages) and appends a warning to the GitHub release if anything fails.
-- The deployed demo runs on the scripted fake model: it spends no tokens.
+- The deployed demo runs on the scripted fake model and spends no tokens, unless the three
+  real-model secrets are set; it is always behind the quotas of ADR 0006.
 
 ## Consequences
 

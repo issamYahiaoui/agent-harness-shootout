@@ -16,7 +16,7 @@ The same ten agent tasks run through five harnesses, with trajectories, tokens, 
 </p>
 
 Walkthrough video (2 minutes, captioned): [`docs/walkthrough.mp4`](docs/walkthrough.mp4). Still image: [`assets/demo.png`](assets/demo.png).
-Live demo: deployed to Cloudflare by CI after each release, on the scripted model (no tokens spent); the URL is added here once the Cloudflare secrets are set.
+Live demo: deployed to Cloudflare by CI after each release, on the scripted model unless the real-model secrets are set, always behind a per-client rate limit and a monthly token budget; the URL is added here once the Cloudflare secrets are set.
 
 ## Quickstart
 
@@ -105,6 +105,7 @@ flowchart LR
   time. `shootout run --out runs/` writes them; the API stores them in Postgres.
 - **API.** `POST /runs`, `GET /runs/{id}`, `GET /runs/{id}/events` (Server-Sent Events, one
   `step` per tool call), `GET /leaderboard`. [ADR 0003](docs/adr/0003-storage-and-live-events.md).
+  Optional quotas (rate limit, monthly token budget) answer `429`. [ADR 0006](docs/adr/0006-quotas-in-the-database.md).
 - **Telemetry.** `docker compose --profile obs up` adds Grafana and an OTLP collector
   (`grafana/otel-lgtm`); each run is one trace (`invoke_agent`, `chat`, `execute_tool` spans,
   GenAI semantic conventions v0.1.0), with metrics and a `gen_ai.evaluation.result` event per
@@ -150,6 +151,25 @@ instead of reaching a tool. CI never calls a provider: `tests/contract/test_open
 runs every harness through the real adapter against a local HTTP fake, and
 `tests/integration/test_openai_compatible.py` replays a chat completions response in the
 documented format (`tests/fixtures/openai/`).
+
+### Quotas for a public deployment
+
+A deployment that spends tokens needs limits (STANDARDS 4.12). The API has two, both off by
+default and both stored in the database, so they hold across restarts:
+
+| Setting | Effect |
+|---|---|
+| `SHOOTOUT_RATE_LIMIT_RUNS`, `SHOOTOUT_RATE_LIMIT_WINDOW_S` (default 3600) | Runs one client address may start in any window of that many seconds |
+| `SHOOTOUT_MONTHLY_TOKEN_BUDGET` | Model tokens (input plus output) all runs may spend per calendar month, UTC |
+| `SHOOTOUT_CLIENT_IP_HEADER` | Header that carries the client address behind a proxy, e.g. `cf-connecting-ip` |
+
+Past either limit `POST /runs` answers `429` with a `Retry-After` header. Client addresses are
+stored as SHA-256 hashes. A run is charged when it finishes, so runs already in flight can
+overshoot the budget by their own tokens. The Cloudflare deploy always sets both limits (20
+runs per hour per address, 2 million tokens per month unless the `SHOOTOUT_MONTHLY_TOKEN_BUDGET`
+secret says otherwise) and switches to a real model only when the `SHOOTOUT_MODEL_BASE_URL`,
+`SHOOTOUT_MODEL_NAME` and `SHOOTOUT_MODEL_API_KEY` secrets are all set. Tests:
+`tests/e2e/test_quotas.py`, `tests/integration/test_usage_ledger.py`.
 
 ### Regenerating the leaderboard
 
