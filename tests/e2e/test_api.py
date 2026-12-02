@@ -4,6 +4,7 @@ import json
 import time
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from shootout.api.app import create_app
@@ -85,3 +86,20 @@ def test_rejects_bad_input(database_url: str) -> None:
         assert api.post("/runs", json={"harness": "baseline", "task_id": "nope"}).status_code == 422
         assert api.get("/runs/missing").status_code == 404
         assert api.get("/runs/missing/events").status_code == 404
+
+
+def test_a_run_survives_a_restart_on_a_plain_postgres_url(database_url: str) -> None:
+    """The deployed container gets Neon's URL as is (`postgresql://...`); a restart keeps runs."""
+    if not database_url.startswith("postgresql+psycopg://"):
+        pytest.skip("needs SHOOTOUT_TEST_POSTGRES_URL")
+    plain_url = database_url.replace("postgresql+psycopg://", "postgresql://", 1)
+    with client(plain_url) as api:
+        run_id = api.post("/runs", json={"harness": "baseline", "task_id": "calc-arithmetic"})
+        run_id = run_id.json()["id"]
+        wait_finished(api, run_id)
+        first = api.get("/health").json()["instance"]
+    with client(plain_url) as api:
+        assert api.get("/health").json()["instance"] != first
+        run = api.get(f"/runs/{run_id}").json()
+        assert (run["status"], run["passed"]) == ("finished", True)
+        assert api.get("/leaderboard").json()[0]["runs"] == 1

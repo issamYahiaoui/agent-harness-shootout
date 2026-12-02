@@ -2,7 +2,7 @@
 
 from typing import Literal, Self
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,7 +10,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="SHOOTOUT_", env_file=".env", extra="ignore")
 
     database_url: str = "sqlite+aiosqlite:///./shootout.db"
-    """SQLAlchemy async URL. Postgres: postgresql+psycopg://user:pass@host:5432/db"""
+    """SQLAlchemy async URL. Postgres: postgresql+psycopg://user:pass@host:5432/db. A plain
+    `postgres://` or `postgresql://` URL, as Neon and most hosts hand out, gets the psycopg
+    driver; query parameters such as `sslmode=require` pass through to libpq."""
     cors_origins: list[str] = ["http://localhost:3000"]
     max_turns: int = Field(default=10, ge=1, le=50)
     timeout_s: float = Field(default=60.0, gt=0, le=600)
@@ -43,6 +45,14 @@ class Settings(BaseSettings):
     unset or nothing listens there (the `obs` compose profile is down)."""
     git_commit: str = "unknown"
     """Attached to evaluation events so Grafana can show quality per commit."""
+
+    @field_validator("database_url")
+    @classmethod
+    def _postgres_uses_psycopg(cls, url: str) -> str:
+        for scheme in ("postgres://", "postgresql://"):
+            if url.startswith(scheme):
+                return "postgresql+psycopg://" + url.removeprefix(scheme)
+        return url
 
     @model_validator(mode="after")
     def _real_model_is_configured(self) -> Self:

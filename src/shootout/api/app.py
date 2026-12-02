@@ -1,6 +1,7 @@
 """The FastAPI application and its composition root."""
 
 import math
+import uuid
 from collections.abc import AsyncGenerator
 from contextlib import ExitStack, asynccontextmanager
 from typing import Annotated
@@ -61,6 +62,8 @@ def create_app(settings: Settings | None = None, models: ModelSource | None = No
         allow_headers=["content-type"],
     )
     default_limits = Limits(max_turns=settings.max_turns, timeout_s=settings.timeout_s)
+    instance = uuid.uuid4().hex
+    """Differs per process, so a smoke test can tell that a restart really happened."""
 
     @app.exception_handler(ShootoutError)
     async def unprocessable(_request: Request, exc: ShootoutError) -> JSONResponse:
@@ -75,7 +78,7 @@ def create_app(settings: Settings | None = None, models: ModelSource | None = No
 
     @app.get("/health")
     async def health() -> dict[str, str]:
-        return {"status": "ok"}
+        return {"status": "ok", "instance": instance}
 
     @app.get("/harnesses")
     async def harnesses() -> list[str]:

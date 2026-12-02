@@ -1,12 +1,16 @@
 // Cloudflare Worker in front of the FastAPI service, which runs in a Cloudflare Container.
 // The container is the same image as `docker compose` builds; nothing in the app depends on
 // the Workers runtime. One named instance keeps live run events in one process (ADR 0003).
+// Storage: Postgres on Neon, connected to directly from the container (ADR 0007).
 import { Container, getContainer } from "@cloudflare/containers";
 
 interface Env {
   API: DurableObjectNamespace<ApiContainer>;
-  /** Optional: a Postgres URL (e.g. Neon). Without it the demo stores runs in SQLite inside the container. */
+  /** Optional: a Postgres URL, e.g. Neon's `postgresql://...?sslmode=require`. Without it the
+   * demo stores runs in SQLite inside the container, which resets when the container stops. */
   SHOOTOUT_DATABASE_URL?: string;
+  /** Set by each deploy to a fresh random value: lets the smoke test restart the container. */
+  SHOOTOUT_OPS_TOKEN?: string;
   /** JSON list of origins allowed to call the API, e.g. the web UI's URL. */
   SHOOTOUT_CORS_ORIGINS?: string;
   GIT_COMMIT?: string;
@@ -57,8 +61,29 @@ export class ApiContainer extends Container<Env> {
   }
 }
 
+const RESTART_PATH = "/_ops/restart";
+
+/** Constant-time check of `Authorization: Bearer <SHOOTOUT_OPS_TOKEN>`. No token, no access. */
+function isOperator(request: Request, env: Env): boolean {
+  const token = env.SHOOTOUT_OPS_TOKEN;
+  if (!token) return false;
+  const encoder = new TextEncoder();
+  const expected = encoder.encode(`Bearer ${token}`);
+  const given = encoder.encode(request.headers.get("authorization") ?? "");
+  return given.byteLength === expected.byteLength && crypto.subtle.timingSafeEqual(given, expected);
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    return getContainer(env.API, "shootout-api").fetch(request);
+    const container = getContainer(env.API, "shootout-api");
+    if (new URL(request.url).pathname === RESTART_PATH) {
+      if (request.method !== "POST" || !isOperator(request, env)) {
+        return new Response("not found", { status: 404 });
+      }
+      // The next request starts a fresh container with a fresh disk: only the database remains.
+      await container.stop();
+      return new Response(null, { status: 204 });
+    }
+    return container.fetch(request);
   },
 } satisfies ExportedHandler<Env>;

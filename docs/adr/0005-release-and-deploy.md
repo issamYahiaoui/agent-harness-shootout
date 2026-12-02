@@ -22,7 +22,9 @@ from a developer machine. The repo is Python plus a Next.js UI.
   UI runs on Workers through the OpenNext adapter (`web/`). Nothing in the app depends on the
   Workers runtime.
 - The deploy job skips with a notice when `CLOUDFLARE_API_TOKEN` or `CLOUDFLARE_ACCOUNT_ID` is
-  missing. After deploying it runs `scripts/smoke.sh` (health, one run end to end, leaderboard,
+  missing. Containers need the Workers Paid plan, and the token needs edit rights on Workers
+  Scripts, Containers and Durable Objects; a failed `wrangler deploy` fails its own step with
+  Cloudflare's error code instead of surfacing later as an empty URL in the smoke test. After deploying it runs `scripts/smoke.sh` (health, one run end to end, leaderboard,
   the three UI pages) and appends a warning to the GitHub release if anything fails.
 - The deployed demo runs on the scripted fake model and spends no tokens, unless the three
   real-model secrets are set; it is always behind the quotas of ADR 0006.
@@ -30,6 +32,7 @@ from a developer machine. The repo is Python plus a Next.js UI.
 ## Consequences
 
 - Without a `SHOOTOUT_DATABASE_URL` secret the container stores runs in SQLite inside the
-  container, which resets when the container sleeps. Neon through Hyperdrive is on the backlog.
+  container, which resets when the container sleeps. With it, runs live in Postgres on Neon
+  (ADR 0007).
 - The README numbers and demo are refreshed by a job after each release and committed with
   `[skip ci]`.

@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Smoke-test a deployed API and web UI. Usage: scripts/smoke.sh API_URL WEB_URL
+# With SMOKE_RESTART=1 and SHOOTOUT_OPS_TOKEN set, it also restarts the API container and checks
+# that the run it started is still there, i.e. runs live in Postgres, not inside the container.
 set -euo pipefail
 api="${1:?API URL}"
 web="${2:?web URL}"
@@ -17,6 +19,16 @@ for _ in $(seq 1 30); do
   sleep 2
 done
 [ "$status" = "finished True" ] || { echo "run did not pass: $status"; exit 1; }
+if [ "${SMOKE_RESTART:-}" = "1" ]; then
+  echo "API keeps runs across a container restart"
+  instance() { curl -fsS "$api/health" 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["instance"])' 2>/dev/null; }
+  before=$(instance)
+  curl -fsS -X POST "$api/_ops/restart" -H "authorization: Bearer ${SHOOTOUT_OPS_TOKEN:?}" -o /dev/null
+  restarted() { now=$(instance) && [ "$now" != "$before" ]; }
+  retry restarted || { echo "the container did not restart"; exit 1; }
+  after=$(curl -fsS "$api/runs/$run_id" | python3 -c 'import json,sys; r=json.load(sys.stdin); print(r["status"], r["passed"])')
+  [ "$after" = "finished True" ] || { echo "run lost in the restart: $after"; exit 1; }
+fi
 echo "API leaderboard"
 curl -fsS "$api/leaderboard" | grep -q baseline
 echo "Web UI pages"

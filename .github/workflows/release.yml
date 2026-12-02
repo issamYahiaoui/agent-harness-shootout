@@ -136,16 +136,34 @@ jobs:
           SHOOTOUT_MODEL_API_KEY: ${{ secrets.SHOOTOUT_MODEL_API_KEY }}
           SHOOTOUT_MONTHLY_TOKEN_BUDGET: ${{ secrets.SHOOTOUT_MONTHLY_TOKEN_BUDGET }}
         run: |
+          set -o pipefail
           pnpm install --frozen-lockfile
-          # Optional secrets: Postgres, a real model (all three model secrets) and a budget.
-          for name in SHOOTOUT_DATABASE_URL SHOOTOUT_MODEL_BASE_URL SHOOTOUT_MODEL_NAME \
-            SHOOTOUT_MODEL_API_KEY SHOOTOUT_MONTHLY_TOKEN_BUDGET; do
-            if [ -n "${!name}" ]; then
-              printenv "$name" | pnpm exec wrangler secret put "$name"
-            fi
-          done
-          pnpm exec wrangler deploy --var GIT_COMMIT:"$GITHUB_SHA" | tee deploy.log
-          echo "url=$(grep -o 'https://[a-zA-Z0-9.-]*workers.dev' deploy.log | head -1)" >> "$GITHUB_OUTPUT"
+          # A fresh token per deploy lets the smoke test restart the container (ADR 0007).
+          # GITHUB_ENV, not a step output: Actions drops outputs that carry a masked value.
+          ops_token=$(openssl rand -hex 32)
+          echo "::add-mask::$ops_token"
+          echo "SHOOTOUT_OPS_TOKEN=$ops_token" >> "$GITHUB_ENV"
+          # Secrets ship with the deployed version: the ops token, plus the optional ones that are
+          # set (Postgres, a real model with all three model secrets, a budget).
+          secrets_file="$RUNNER_TEMP/worker-secrets.json"
+          SHOOTOUT_OPS_TOKEN="$ops_token" python3 - "$secrets_file" <<'PY'
+          import json, os, sys
+          names = ["SHOOTOUT_OPS_TOKEN", "SHOOTOUT_DATABASE_URL", "SHOOTOUT_MODEL_BASE_URL",
+                   "SHOOTOUT_MODEL_NAME", "SHOOTOUT_MODEL_API_KEY", "SHOOTOUT_MONTHLY_TOKEN_BUDGET"]
+          with open(sys.argv[1], "w") as f:
+              json.dump({n: os.environ[n] for n in names if os.environ.get(n)}, f)
+          PY
+          if ! pnpm exec wrangler deploy --var GIT_COMMIT:"$GITHUB_SHA" --secrets-file "$secrets_file" 2>&1 | tee deploy.log; then
+            rm -f "$secrets_file"
+            # Wrangler prints only the failing endpoint; the reason (code and message) is in its log.
+            grep -h -i -E '\[code: [0-9]+\]|"code": ?[0-9]+|"message"' ~/.config/.wrangler/logs/*.log | sort -u | head -20 || true
+            echo "::error title=API deploy failed::See the log above. Containers need the Workers Paid plan and an API token with Workers Scripts, Containers and Durable Objects edit permissions (docs/adr/0005-release-and-deploy.md)."
+            exit 1
+          fi
+          rm -f "$secrets_file"
+          url=$(grep -o 'https://[a-zA-Z0-9.-]*workers.dev' deploy.log | head -1)
+          [ -n "$url" ] || { echo "::error title=API deploy::wrangler printed no workers.dev URL"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Deploy the web UI (OpenNext on Workers)
         if: steps.secrets.outputs.skip != 'true'
         id: web
@@ -154,14 +172,23 @@ jobs:
           NEXT_PUBLIC_API_URL: ${{ steps.api.outputs.url }}
         run: |
           pnpm install --frozen-lockfile
-          pnpm run deploy | tee deploy.log
-          echo "url=$(grep -o 'https://[a-zA-Z0-9.-]*workers.dev' deploy.log | head -1)" >> "$GITHUB_OUTPUT"
+          set -o pipefail
+          pnpm run deploy 2>&1 | tee deploy.log
+          url=$(grep -o 'https://[a-zA-Z0-9.-]*workers.dev' deploy.log | head -1)
+          [ -n "$url" ] || { echo "::error title=Web deploy::wrangler printed no workers.dev URL"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Smoke test
         if: steps.secrets.outputs.skip != 'true'
         env:
           API_URL: ${{ steps.api.outputs.url }}
           WEB_URL: ${{ steps.web.outputs.url }}
-        run: bash scripts/smoke.sh "$API_URL" "$WEB_URL"
+          # With Postgres configured, a run must survive a container restart.
+          SMOKE_RESTART: ${{ secrets.SHOOTOUT_DATABASE_URL != '' && '1' || '' }}
+        run: |
+          if [ -z "$SMOKE_RESTART" ]; then
+            echo "::notice title=Persistence not checked::SHOOTOUT_DATABASE_URL is not set, so runs live in SQLite inside the container and reset when it stops."
+          fi
+          bash scripts/smoke.sh "$API_URL" "$WEB_URL"
       - name: Report a failed smoke test on the release
         if: failure() && steps.secrets.outputs.skip != 'true'
         run: |
