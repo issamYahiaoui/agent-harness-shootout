@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.2.0...v0.3.0) (2026-12-02)
+
+### Features
+
+* **api:** report a per-process instance id on /health ([ed5531c](https://github.com/issamYahiaoui/agent-harness-shootout/commit/ed5531cb91e144a923f0b2fb8987d4025d46d25c))
+* **deploy:** token-gated container restart route in the API Worker ([249d16f](https://github.com/issamYahiaoui/agent-harness-shootout/commit/249d16fa2a6a720a2ddbb05dd7c9d684f452b8cc))
+* **settings:** accept a plain postgres:// or postgresql:// URL such as Neon's ([e1ae657](https://github.com/issamYahiaoui/agent-harness-shootout/commit/e1ae6574f26ad358a277c43083fd962f8e828fde))
+
 ## [0.2.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.1.0...v0.2.0) (2026-12-02)
 
 ### Features
