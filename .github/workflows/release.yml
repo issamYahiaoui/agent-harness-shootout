@@ -136,6 +136,7 @@ jobs:
           SHOOTOUT_MODEL_API_KEY: ${{ secrets.SHOOTOUT_MODEL_API_KEY }}
           SHOOTOUT_MONTHLY_TOKEN_BUDGET: ${{ secrets.SHOOTOUT_MONTHLY_TOKEN_BUDGET }}
         run: |
+          set -o pipefail
           pnpm install --frozen-lockfile
           # Optional secrets: Postgres, a real model (all three model secrets) and a budget.
           for name in SHOOTOUT_DATABASE_URL SHOOTOUT_MODEL_BASE_URL SHOOTOUT_MODEL_NAME \
@@ -144,8 +145,15 @@ jobs:
               printenv "$name" | pnpm exec wrangler secret put "$name"
             fi
           done
-          pnpm exec wrangler deploy --var GIT_COMMIT:"$GITHUB_SHA" | tee deploy.log
-          echo "url=$(grep -o 'https://[a-zA-Z0-9.-]*workers.dev' deploy.log | head -1)" >> "$GITHUB_OUTPUT"
+          if ! pnpm exec wrangler deploy --var GIT_COMMIT:"$GITHUB_SHA" 2>&1 | tee deploy.log; then
+            # Wrangler prints only the failing endpoint; the reason (code and message) is in its log.
+            grep -h -i -E '\[code: [0-9]+\]|"code": ?[0-9]+|"message"' ~/.config/.wrangler/logs/*.log | sort -u | head -20 || true
+            echo "::error title=API deploy failed::See the log above. Containers need the Workers Paid plan and an API token with Workers Scripts, Containers and Durable Objects edit permissions (docs/adr/0005-release-and-deploy.md)."
+            exit 1
+          fi
+          url=$(grep -o 'https://[a-zA-Z0-9.-]*workers.dev' deploy.log | head -1)
+          [ -n "$url" ] || { echo "::error title=API deploy::wrangler printed no workers.dev URL"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Deploy the web UI (OpenNext on Workers)
         if: steps.secrets.outputs.skip != 'true'
         id: web
@@ -154,8 +162,11 @@ jobs:
           NEXT_PUBLIC_API_URL: ${{ steps.api.outputs.url }}
         run: |
           pnpm install --frozen-lockfile
-          pnpm run deploy | tee deploy.log
-          echo "url=$(grep -o 'https://[a-zA-Z0-9.-]*workers.dev' deploy.log | head -1)" >> "$GITHUB_OUTPUT"
+          set -o pipefail
+          pnpm run deploy 2>&1 | tee deploy.log
+          url=$(grep -o 'https://[a-zA-Z0-9.-]*workers.dev' deploy.log | head -1)
+          [ -n "$url" ] || { echo "::error title=Web deploy::wrangler printed no workers.dev URL"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Smoke test
         if: steps.secrets.outputs.skip != 'true'
         env:
