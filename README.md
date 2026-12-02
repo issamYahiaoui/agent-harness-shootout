@@ -171,6 +171,18 @@ secret says otherwise) and switches to a real model only when the `SHOOTOUT_MODE
 `SHOOTOUT_MODEL_NAME` and `SHOOTOUT_MODEL_API_KEY` secrets are all set. Tests:
 `tests/e2e/test_quotas.py`, `tests/integration/test_usage_ledger.py`.
 
+### Storage on the deployed demo
+
+The container's disk resets whenever it stops, so the demo keeps runs in Postgres when the
+`SHOOTOUT_DATABASE_URL` deploy secret is set. Paste the connection string Neon gives you as is
+(`postgresql://user:pass@ep-....neon.tech/db?sslmode=require`): a plain `postgres://` or
+`postgresql://` URL gets the psycopg driver, and `sslmode` passes through. The container
+connects to Neon directly, not through Hyperdrive, because Hyperdrive only serves Worker code
+([ADR 0007](docs/adr/0007-neon-direct-from-the-container.md)). With the secret set, the smoke
+test restarts the container after each deploy and checks that the run it started is still
+there; without it, it skips that check with a notice and runs live in SQLite until the
+container sleeps.
+
 ### Regenerating the leaderboard
 
 Runs started through the API or with `shootout run --store` are stored. One command rebuilds

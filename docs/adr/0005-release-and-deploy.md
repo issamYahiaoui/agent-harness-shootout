@@ -32,6 +32,7 @@ from a developer machine. The repo is Python plus a Next.js UI.
 ## Consequences
 
 - Without a `SHOOTOUT_DATABASE_URL` secret the container stores runs in SQLite inside the
-  container, which resets when the container sleeps. Neon through Hyperdrive is on the backlog.
+  container, which resets when the container sleeps. With it, runs live in Postgres on Neon
+  (ADR 0007).
 - The README numbers and demo are refreshed by a job after each release and committed with
   `[skip ci]`.
