@@ -92,6 +92,23 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  worker:
+    name: API Worker typecheck
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: deploy/api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v5
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+
   docker:
     name: Docker build
     runs-on: ubuntu-latest
