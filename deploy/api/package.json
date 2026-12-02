@@ -4,10 +4,12 @@
   "type": "module",
   "scripts": {
     "deploy": "wrangler deploy",
-    "types": "wrangler types"
+    "types": "wrangler types",
+    "typecheck": "wrangler types && tsc --noEmit"
   },
   "devDependencies": {
     "@cloudflare/containers": "0.3.7",
+    "typescript": "5.9.3",
     "wrangler": "4.170.0"
   }
 }
