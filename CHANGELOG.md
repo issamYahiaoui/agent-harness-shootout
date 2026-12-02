@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.2.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.1.0...v0.2.0) (2026-12-02)
+
+### Features
+
+* **api:** add FastAPI endpoints for runs, SSE events and the leaderboard ([c584df5](https://github.com/issamYahiaoui/agent-harness-shootout/commit/c584df56220a04b66f8b4265b070b5677f63dc7c))
+* **api:** answer 429 with Retry-After past the rate limit or token budget ([69b1a27](https://github.com/issamYahiaoui/agent-harness-shootout/commit/69b1a272a5c2954893cef594d86db7f255ff1262))
+* **application:** add ports, run recorder, limit guard and RunTasks use case ([082d466](https://github.com/issamYahiaoui/agent-harness-shootout/commit/082d4665fd89bb2d5a72f58180611d375ac5ae3c))
+* **application:** add run events hub and RunService use case ([6005515](https://github.com/issamYahiaoui/agent-harness-shootout/commit/600551599da6669d22e6dda10bd4effe2cb8f290))
+* **application:** add TurnSequencer to keep tool calls of a turn in model order ([ce3c449](https://github.com/issamYahiaoui/agent-harness-shootout/commit/ce3c449128d08a45dc88fe846951ecfeba1b004c))
+* **cli:** add serve, db upgrade, leaderboard and run --store ([974f824](https://github.com/issamYahiaoui/agent-harness-shootout/commit/974f824edb3ca5947e0345d2c326d5af4d6c187b))
+* **cli:** add shootout run and tasks commands with terminal report ([f42ecbe](https://github.com/issamYahiaoui/agent-harness-shootout/commit/f42ecbeb3051f521ed19e59b81dea354c3bcafc9))
+* **config:** select a real model with SHOOTOUT_MODEL=openai-compatible ([465eb15](https://github.com/issamYahiaoui/agent-harness-shootout/commit/465eb154c5ccc29d2bdff33344438a05ebc9932e))
+* **demo:** generate the README demo GIF and a captioned walkthrough video from Playwright scripts ([9419cca](https://github.com/issamYahiaoui/agent-harness-shootout/commit/9419cca8310df38c63f98860298ce32a1c4eafa0))
+* **domain:** add scoring, run records and the leaderboard ([825b305](https://github.com/issamYahiaoui/agent-harness-shootout/commit/825b3059b1c3bf33c63539c78309a67e1d40e998))
+* **domain:** add tasks, limits, checkers, messages and C1 trajectory ([6ca6c31](https://github.com/issamYahiaoui/agent-harness-shootout/commit/6ca6c313347fbda04561058e8b7de80c5a690aea))
+* **export:** validate C1 trajectories with Pydantic and publish the JSON Schema ([c60ee71](https://github.com/issamYahiaoui/agent-harness-shootout/commit/c60ee7116c8683ea92173b97eac1385e899fb5bc))
+* **harness:** add hand-written baseline loop and harness registry ([6557f9b](https://github.com/issamYahiaoui/agent-harness-shootout/commit/6557f9b3d2e17c3255874febc1001d1981d560bb))
+* **harness:** add OpenAI Agents SDK and Claude Agent SDK adapters ([2bcb9e0](https://github.com/issamYahiaoui/agent-harness-shootout/commit/2bcb9e0a6b3545c2af24e144c9819ef2220ba957))
+* **harness:** add Pydantic AI and LangGraph adapters behind the ChatModel port ([19544a2](https://github.com/issamYahiaoui/agent-harness-shootout/commit/19544a2518d4fb612362922a15e884f374d35759))
+* **models:** add an OpenAI-compatible chat completions adapter behind the ChatModel port ([6817a40](https://github.com/issamYahiaoui/agent-harness-shootout/commit/6817a4057708191544aacc4dfb0ffe2684533b0e))
+* **models:** add scripted fake model ([12d640a](https://github.com/issamYahiaoui/agent-harness-shootout/commit/12d640a2486ba0dd99d800ef164c7675bdf408ef))
+* **models:** serve a local Messages API endpoint backed by the ChatModel port ([514edbd](https://github.com/issamYahiaoui/agent-harness-shootout/commit/514edbd09fdc119562c33ad0f0cef3d10a399228))
+* **ops:** add Grafana dashboard and the obs compose profile ([1a43352](https://github.com/issamYahiaoui/agent-harness-shootout/commit/1a433522c52c33864bc2afdc5e8544aee51d0e13))
+* **persistence:** store run admissions and monthly token usage in SQL ([101b49f](https://github.com/issamYahiaoui/agent-harness-shootout/commit/101b49f33d29492b3715e55f3a36afbaf921c180))
+* **persistence:** store runs as C1 documents with SQLAlchemy and Alembic ([599e89b](https://github.com/issamYahiaoui/agent-harness-shootout/commit/599e89b8b68b55fa494c3fdecc7d19593d525bd5))
+* **quota:** add rate limit and monthly token budget rules behind a usage ledger port ([55415da](https://github.com/issamYahiaoui/agent-harness-shootout/commit/55415da9e74606ed2da11e5053abf569795ad3c6))
+* **suite:** add ten fixture-backed tasks and fake-model scripts ([4372f4e](https://github.com/issamYahiaoui/agent-harness-shootout/commit/4372f4e7dcebf7dfde020c3711217715836b2646))
+* **telemetry:** trace runs, model and tool calls with GenAI semantic conventions v0.1.0 ([bf1cc8f](https://github.com/issamYahiaoui/agent-harness-shootout/commit/bf1cc8fead04e5fc2b2fe62196f30b1ee92cc476))
+* **tools:** add FastMCP tool server, fixture HTTP server and MCP toolbox ([28a99e6](https://github.com/issamYahiaoui/agent-harness-shootout/commit/28a99e67c3a6785292153e423be62b46035d993a))
+* **web:** add Next.js UI to run, stream, compare and rank harnesses ([d282528](https://github.com/issamYahiaoui/agent-harness-shootout/commit/d282528b1a7d134a5f3659e2b34669ddaefe54de))
+
+### Bug Fixes
+
+* **claude-agent:** ignore leftover files when removing the run's temp config dir ([f7dfba5](https://github.com/issamYahiaoui/agent-harness-shootout/commit/f7dfba57721e942f5c73d0e2b4b48d2191cc0787))
+* **harness:** keep the Pydantic AI first-run banner out of the CLI report ([29b2fee](https://github.com/issamYahiaoui/agent-harness-shootout/commit/29b2fee1f005cb098c03897f0bd81e7b7af3f5f3))
+* **web:** commit the run permalink page hidden by a root ignore pattern ([c0bbc78](https://github.com/issamYahiaoui/agent-harness-shootout/commit/c0bbc78d863ef94cbf57ee8deda465351b027662))
+
 Releases are cut by semantic-release on every merge to `main`; entries below are generated from
 conventional commits. Versions stay below 1.0.0 until the public API is stable (a breaking
 change bumps the minor version).
