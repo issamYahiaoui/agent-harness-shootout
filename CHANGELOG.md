@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.3.0...v0.4.0) (2026-12-03)
+
+### Features
+
+* **api:** let a run pin the scripted model and cap request bodies ([29fc54b](https://github.com/issamYahiaoui/agent-harness-shootout/commit/29fc54b67a14cbcc4aed8bdebf11bb6636887050))
+* **web:** turn the run page into a playground with presets ([96e4ba3](https://github.com/issamYahiaoui/agent-harness-shootout/commit/96e4ba3e0851e2478f5cb5ec9229005186e431b5))
+
+### Bug Fixes
+
+* **scripts:** stop next-server when the playground test ends ([9d5543d](https://github.com/issamYahiaoui/agent-harness-shootout/commit/9d5543d3ce2f822a0ebfe26d84821000d5f96efe))
+* **web:** keep the nav bar inside a phone screen ([d81746d](https://github.com/issamYahiaoui/agent-harness-shootout/commit/d81746d0f553ee476066307ce7334df42a4815a0))
+
 ## [0.3.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.2.0...v0.3.0) (2026-12-02)
 
 ### Features
