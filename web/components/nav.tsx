@@ -25,9 +25,10 @@ export function Nav() {
         aria-label="Main"
       >
         <Link href="/" className="font-semibold tracking-tight whitespace-nowrap">
-          🤺 Shootout
+          <span aria-hidden="true">🤺</span>
+          <span className="sr-only sm:not-sr-only sm:ml-1.5">Shootout</span>
         </Link>
-        <ul className="flex items-center gap-1 text-sm">
+        <ul className="flex min-w-0 items-center gap-1 overflow-x-auto text-sm">
           {LINKS.map(({ href, label }) => {
             const active = isActive(pathname, href);
             return (
@@ -36,7 +37,7 @@ export function Nav() {
                   href={href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "rounded-md px-2.5 py-1.5 text-muted-foreground transition-colors hover:text-foreground",
+                    "rounded-md px-2.5 py-1.5 whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground",
                     active && "bg-accent font-medium text-accent-foreground",
                   )}
                 >
