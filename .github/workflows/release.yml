@@ -184,6 +184,8 @@ jobs:
           WEB_URL: ${{ steps.web.outputs.url }}
           # With Postgres configured, a run must survive a container restart.
           SMOKE_RESTART: ${{ secrets.SHOOTOUT_DATABASE_URL != '' && '1' || '' }}
+          # The new image rolls out after the deploy returns; test it, not the previous one.
+          SMOKE_VERSION: ${{ env.VERSION }}
         run: |
           if [ -z "$SMOKE_RESTART" ]; then
             echo "::notice title=Persistence not checked::SHOOTOUT_DATABASE_URL is not set, so runs live in SQLite inside the container and reset when it stops."

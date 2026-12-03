@@ -4,6 +4,7 @@ import math
 import uuid
 from collections.abc import AsyncGenerator
 from contextlib import ExitStack, asynccontextmanager
+from importlib.metadata import version as package_version
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -64,6 +65,7 @@ def create_app(settings: Settings | None = None, models: ModelSource | None = No
     )
     app.add_middleware(BodySizeLimit, max_bytes=settings.max_body_bytes)
     default_limits = Limits(max_turns=settings.max_turns, timeout_s=settings.timeout_s)
+    version = package_version("agent-harness-shootout")
     instance = uuid.uuid4().hex
     """Differs per process, so a smoke test can tell that a restart really happened."""
 
@@ -80,7 +82,8 @@ def create_app(settings: Settings | None = None, models: ModelSource | None = No
 
     @app.get("/health")
     async def health() -> dict[str, str]:
-        return {"status": "ok", "instance": instance}
+        """`version` is baked into the image, so a deploy can tell when its release is serving."""
+        return {"status": "ok", "instance": instance, "version": version}
 
     @app.get("/harnesses")
     async def harnesses() -> list[str]:
