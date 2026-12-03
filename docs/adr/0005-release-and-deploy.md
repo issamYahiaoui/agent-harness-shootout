@@ -26,6 +26,9 @@ from a developer machine. The repo is Python plus a Next.js UI.
   Scripts, Containers and Durable Objects; a failed `wrangler deploy` fails its own step with
   Cloudflare's error code instead of surfacing later as an empty URL in the smoke test. After deploying it runs `scripts/smoke.sh` (health, one run end to end, leaderboard,
   the three UI pages) and appends a warning to the GitHub release if anything fails.
+  Cloudflare rolls a new container image out after `wrangler deploy` returns, so the smoke
+  test first waits until `GET /health` reports the release's version; otherwise it would test
+  the previous image.
 - The deployed demo runs on the scripted fake model and spends no tokens, unless the three
   real-model secrets are set; it is always behind the quotas of ADR 0006.
 

@@ -2,6 +2,7 @@
 
 import json
 import time
+from importlib.metadata import version as package_version
 from typing import Any
 
 import pytest
@@ -103,3 +104,11 @@ def test_a_run_survives_a_restart_on_a_plain_postgres_url(database_url: str) -> 
         run = api.get(f"/runs/{run_id}").json()
         assert (run["status"], run["passed"]) == ("finished", True)
         assert api.get("/leaderboard").json()[0]["runs"] == 1
+
+
+def test_health_reports_the_installed_version(database_url: str) -> None:
+    """A deploy waits for its own version here before it smoke-tests the API."""
+    with client(database_url) as api:
+        health = api.get("/health").json()
+    assert health["status"] == "ok"
+    assert health["version"] == package_version("agent-harness-shootout")
