@@ -10,20 +10,20 @@
     "JSON": 40
   },
   "web_source": {
-    "TypeScript": 1539,
-    "CSS": 59
+    "TypeScript": 1478,
+    "CSS": 89
   },
   "baseline_loop_lines": 85,
   "python_runtime_dependencies": 19,
-  "web_runtime_dependencies": 9,
+  "web_runtime_dependencies": 6,
   "tests": 179,
   "test_run": {
     "passed": 179,
     "coverage_percent": 96.8,
-    "wall_s": 75.8
+    "wall_s": 98.3
   },
   "image_size_bytes": 305317837,
-  "commit": "dcb8abd",
+  "commit": "6597e9a",
   "date": "2026-12-03",
-  "machine": "Linux x86_64, 4 CPU, Python 3.12.16"
+  "machine": "Linux x86_64, 4 CPU, Python 3.12.3"
 }
