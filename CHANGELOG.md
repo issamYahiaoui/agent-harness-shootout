@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.5.0...v0.6.0) (2026-12-03)
+
+### Features
+
+* **web:** icon theme switch wired by the shared script ([5553d13](https://github.com/issamYahiaoui/agent-harness-shootout/commit/5553d133195412655a3990943310bd9cb85ab3fe))
+* **web:** show code, JSON and tables in the shared blocks ([2c5dec7](https://github.com/issamYahiaoui/agent-harness-shootout/commit/2c5dec7446126235d553cb1a6c845fb63430ab36))
+
 ## [0.5.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.4.2...v0.5.0) (2026-12-03)
 
 ### Features
