@@ -6,7 +6,7 @@ Status: accepted (M4)
 
 The API starts runs in the background, streams their steps while they happen, and serves a
 leaderboard that must regenerate from stored runs with one command. Python repos use
-SQLAlchemy 2 and Alembic (STANDARDS 4.2); the target database is Postgres.
+SQLAlchemy 2 and Alembic; the target database is Postgres.
 
 ## Decision
 

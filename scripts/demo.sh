@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Regenerate the README demo (assets/demo.gif, assets/demo.png) and the walkthrough video
-# (docs/walkthrough.mp4) from the committed Playwright scripts in web/demo/. STANDARDS 4.15.
+# (docs/walkthrough.mp4) from the committed Playwright scripts in web/demo/.
 # Needs uv, pnpm, ffmpeg and Playwright's Chromium.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"

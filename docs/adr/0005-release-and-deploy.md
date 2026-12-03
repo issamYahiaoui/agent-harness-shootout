@@ -4,7 +4,7 @@ Status: accepted (v1)
 
 ## Context
 
-STANDARDS 4.12 and 4.14: every merge to `main` cuts a release with a changelog entry, versions
+The goal: every merge to `main` cuts a release with a changelog entry, versions
 stay below 1.0.0, and each release is deployed to Cloudflare and smoke-tested by CI, never
 from a developer machine. The repo is Python plus a Next.js UI.
 
@@ -14,7 +14,7 @@ from a developer machine. The repo is Python plus a Next.js UI.
   `@semantic-release/exec` plugin bumps `pyproject.toml` with `uv version`; `@semantic-release/git`
   commits it with `CHANGELOG.md`. A breaking change bumps the minor version, and a `v0.1.0` tag
   is created on the first run, so versions stay below 1.0.0. Registry publishing is not
-  configured; the repo is private.
+  configured yet.
 - Commit subjects are checked in CI by `scripts/check_commits.py` (no Node toolchain needed
   for the Python side).
 - The API runs in a Cloudflare Container (the same `Dockerfile` as compose) behind a small

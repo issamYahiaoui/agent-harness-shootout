@@ -154,7 +154,7 @@ documented format (`tests/fixtures/openai/`).
 
 ### Quotas for a public deployment
 
-A deployment that spends tokens needs limits (STANDARDS 4.12). The API has two, both off by
+A deployment that spends tokens needs limits. The API has two, both off by
 default and both stored in the database, so they hold across restarts:
 
 | Setting | Effect |
@@ -224,9 +224,9 @@ the leaderboard from them: `uv run shootout leaderboard` (add `--json leaderboar
 - In production: this is a benchmark and a teaching repo; the baseline loop
   (`src/shootout/adapters/harnesses/baseline.py`) is meant to be read, not deployed.
 
-## Roadmap
+## Contributing
 
-Milestones M1 to M6 are done (`ROADMAP.md`). Next steps, ranked, are in [`BACKLOG.md`](BACKLOG.md).
+Bug reports and ideas are welcome in [issues](https://github.com/issamYahiaoui/agent-harness-shootout/issues). Changes per release are in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## License
 

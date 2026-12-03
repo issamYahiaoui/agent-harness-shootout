@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-STANDARDS 4.12 allows a deployed demo to use a real provider only behind a rate limit and a
+A deployed demo may use a real provider only behind a rate limit and a
 hard monthly budget. The API runs as one Cloudflare Container that sleeps when idle, and may
 later run as several replicas, so limits held in process memory would reset or diverge.
 

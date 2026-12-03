@@ -4,8 +4,8 @@ Status: accepted (M6)
 
 ## Context
 
-STANDARDS 4.7 asks for OpenTelemetry with the GenAI semantic conventions, pinned to release
-v0.1.0 of `open-telemetry/semantic-conventions-genai` (still experimental), and says to use
+This project uses OpenTelemetry with the GenAI semantic conventions, pinned to release
+v0.1.0 of `open-telemetry/semantic-conventions-genai` (still experimental), and prefers
 what an SDK emits rather than hand-write spans. Here, every SDK reaches the model through the
 `ChatModel` port and the tools through the `ToolBox` port (ADR 0002). The maintained
 instrumentation libraries for the OpenAI Agents SDK, LangGraph and the Claude Agent SDK hook the

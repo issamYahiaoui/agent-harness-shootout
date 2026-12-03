@@ -19,7 +19,7 @@ interface Env {
   SHOOTOUT_MODEL_BASE_URL?: string;
   SHOOTOUT_MODEL_NAME?: string;
   SHOOTOUT_MODEL_API_KEY?: string;
-  /** Quotas (STANDARDS 4.12): runs per client address per hour, model tokens per month. */
+  /** Quotas: runs per client address per hour, model tokens per month. */
   SHOOTOUT_RATE_LIMIT_RUNS?: string;
   SHOOTOUT_MONTHLY_TOKEN_BUDGET?: string;
 }

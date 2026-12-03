@@ -6,8 +6,8 @@ Status: accepted
 
 The deployed API runs in a Cloudflare Container behind a Worker (ADR 0005). A container's disk
 is ephemeral: when it sleeps or is replaced, a SQLite file inside it is gone, and so are the
-stored runs and the quota ledger (ADR 0006). STANDARDS 4.12 names Neon through Hyperdrive for
-Postgres, and the backlog item asked the deploy job to bind a Hyperdrive configuration.
+stored runs and the quota ledger (ADR 0006). The usual route from
+Cloudflare to Neon Postgres is a Hyperdrive configuration bound by the deploy job.
 
 Hyperdrive is a binding for Worker code: `env.HYPERDRIVE.connectionString` points at a host the
 Workers runtime intercepts in its own `connect()` calls. The API is a Python process inside the
