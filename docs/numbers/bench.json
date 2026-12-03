@@ -5,15 +5,26 @@
       "harness": "baseline",
       "runs": 30,
       "success_rate": 1.0,
-      "p50_ms": 68,
+      "p50_ms": 69,
       "p95_ms": 136,
       "overhead_p50_ms": 0,
-      "overhead_p95_ms": 1,
+      "overhead_p95_ms": 2,
       "mean_input_tokens": 447,
       "mean_output_tokens": 31
     },
     {
       "harness": "langgraph",
+      "runs": 30,
+      "success_rate": 1.0,
+      "p50_ms": 73,
+      "p95_ms": 144,
+      "overhead_p50_ms": 5,
+      "overhead_p95_ms": 10,
+      "mean_input_tokens": 447,
+      "mean_output_tokens": 31
+    },
+    {
+      "harness": "openai-agents",
       "runs": 30,
       "success_rate": 1.0,
       "p50_ms": 73,
@@ -24,24 +35,13 @@
       "mean_output_tokens": 31
     },
     {
-      "harness": "openai-agents",
-      "runs": 30,
-      "success_rate": 1.0,
-      "p50_ms": 73,
-      "p95_ms": 147,
-      "overhead_p50_ms": 5,
-      "overhead_p95_ms": 11,
-      "mean_input_tokens": 447,
-      "mean_output_tokens": 31
-    },
-    {
       "harness": "pydantic-ai",
       "runs": 30,
       "success_rate": 1.0,
       "p50_ms": 76,
-      "p95_ms": 149,
+      "p95_ms": 151,
       "overhead_p50_ms": 8,
-      "overhead_p95_ms": 13,
+      "overhead_p95_ms": 15,
       "mean_input_tokens": 447,
       "mean_output_tokens": 31
     },
@@ -50,95 +50,15 @@
       "runs": 30,
       "success_rate": 1.0,
       "p50_ms": 707,
-      "p95_ms": 810,
-      "overhead_p50_ms": 626,
-      "overhead_p95_ms": 689,
+      "p95_ms": 910,
+      "overhead_p50_ms": 634,
+      "overhead_p95_ms": 788,
       "mean_input_tokens": 1209,
       "mean_output_tokens": 31
     }
   ],
   "raw": {
     "baseline": [
-      {
-        "task": "calc-arithmetic",
-        "passed": true,
-        "duration_ms": 45,
-        "input_tokens": 115,
-        "output_tokens": 17,
-        "steps": 1
-      },
-      {
-        "task": "search-founder",
-        "passed": true,
-        "duration_ms": 45,
-        "input_tokens": 263,
-        "output_tokens": 20,
-        "steps": 1
-      },
-      {
-        "task": "fetch-order-status",
-        "passed": true,
-        "duration_ms": 50,
-        "input_tokens": 157,
-        "output_tokens": 14,
-        "steps": 1
-      },
-      {
-        "task": "notebook-roundtrip",
-        "passed": true,
-        "duration_ms": 67,
-        "input_tokens": 248,
-        "output_tokens": 22,
-        "steps": 2
-      },
-      {
-        "task": "search-calc-capacity",
-        "passed": true,
-        "duration_ms": 68,
-        "input_tokens": 579,
-        "output_tokens": 34,
-        "steps": 2
-      },
-      {
-        "task": "fetch-calc-order-total",
-        "passed": true,
-        "duration_ms": 82,
-        "input_tokens": 331,
-        "output_tokens": 38,
-        "steps": 3
-      },
-      {
-        "task": "search-fetch-inventory",
-        "passed": true,
-        "duration_ms": 74,
-        "input_tokens": 382,
-        "output_tokens": 25,
-        "steps": 2
-      },
-      {
-        "task": "fetch-convert-usd",
-        "passed": true,
-        "duration_ms": 82,
-        "input_tokens": 310,
-        "output_tokens": 31,
-        "steps": 3
-      },
-      {
-        "task": "inventory-total-notebook",
-        "passed": true,
-        "duration_ms": 120,
-        "input_tokens": 807,
-        "output_tokens": 52,
-        "steps": 4
-      },
-      {
-        "task": "open-orders-audit",
-        "passed": true,
-        "duration_ms": 135,
-        "input_tokens": 1276,
-        "output_tokens": 59,
-        "steps": 6
-      },
       {
         "task": "calc-arithmetic",
         "passed": true,
@@ -166,7 +86,7 @@
       {
         "task": "notebook-roundtrip",
         "passed": true,
-        "duration_ms": 67,
+        "duration_ms": 66,
         "input_tokens": 248,
         "output_tokens": 22,
         "steps": 2
@@ -174,7 +94,7 @@
       {
         "task": "search-calc-capacity",
         "passed": true,
-        "duration_ms": 68,
+        "duration_ms": 67,
         "input_tokens": 579,
         "output_tokens": 34,
         "steps": 2
@@ -182,7 +102,7 @@
       {
         "task": "fetch-calc-order-total",
         "passed": true,
-        "duration_ms": 82,
+        "duration_ms": 81,
         "input_tokens": 331,
         "output_tokens": 38,
         "steps": 3
@@ -190,7 +110,7 @@
       {
         "task": "search-fetch-inventory",
         "passed": true,
-        "duration_ms": 77,
+        "duration_ms": 74,
         "input_tokens": 382,
         "output_tokens": 25,
         "steps": 2
@@ -198,7 +118,7 @@
       {
         "task": "fetch-convert-usd",
         "passed": true,
-        "duration_ms": 82,
+        "duration_ms": 80,
         "input_tokens": 310,
         "output_tokens": 31,
         "steps": 3
@@ -206,7 +126,7 @@
       {
         "task": "inventory-total-notebook",
         "passed": true,
-        "duration_ms": 121,
+        "duration_ms": 119,
         "input_tokens": 807,
         "output_tokens": 52,
         "steps": 4
@@ -214,7 +134,7 @@
       {
         "task": "open-orders-audit",
         "passed": true,
-        "duration_ms": 136,
+        "duration_ms": 135,
         "input_tokens": 1276,
         "output_tokens": 59,
         "steps": 6
@@ -222,7 +142,7 @@
       {
         "task": "calc-arithmetic",
         "passed": true,
-        "duration_ms": 45,
+        "duration_ms": 44,
         "input_tokens": 115,
         "output_tokens": 17,
         "steps": 1
@@ -262,7 +182,87 @@
       {
         "task": "fetch-calc-order-total",
         "passed": true,
+        "duration_ms": 81,
+        "input_tokens": 331,
+        "output_tokens": 38,
+        "steps": 3
+      },
+      {
+        "task": "search-fetch-inventory",
+        "passed": true,
+        "duration_ms": 74,
+        "input_tokens": 382,
+        "output_tokens": 25,
+        "steps": 2
+      },
+      {
+        "task": "fetch-convert-usd",
+        "passed": true,
         "duration_ms": 82,
+        "input_tokens": 310,
+        "output_tokens": 31,
+        "steps": 3
+      },
+      {
+        "task": "inventory-total-notebook",
+        "passed": true,
+        "duration_ms": 121,
+        "input_tokens": 807,
+        "output_tokens": 52,
+        "steps": 4
+      },
+      {
+        "task": "open-orders-audit",
+        "passed": true,
+        "duration_ms": 138,
+        "input_tokens": 1276,
+        "output_tokens": 59,
+        "steps": 6
+      },
+      {
+        "task": "calc-arithmetic",
+        "passed": true,
+        "duration_ms": 45,
+        "input_tokens": 115,
+        "output_tokens": 17,
+        "steps": 1
+      },
+      {
+        "task": "search-founder",
+        "passed": true,
+        "duration_ms": 45,
+        "input_tokens": 263,
+        "output_tokens": 20,
+        "steps": 1
+      },
+      {
+        "task": "fetch-order-status",
+        "passed": true,
+        "duration_ms": 52,
+        "input_tokens": 157,
+        "output_tokens": 14,
+        "steps": 1
+      },
+      {
+        "task": "notebook-roundtrip",
+        "passed": true,
+        "duration_ms": 67,
+        "input_tokens": 248,
+        "output_tokens": 22,
+        "steps": 2
+      },
+      {
+        "task": "search-calc-capacity",
+        "passed": true,
+        "duration_ms": 69,
+        "input_tokens": 579,
+        "output_tokens": 34,
+        "steps": 2
+      },
+      {
+        "task": "fetch-calc-order-total",
+        "passed": true,
+        "duration_ms": 83,
         "input_tokens": 331,
         "output_tokens": 38,
         "steps": 3
@@ -286,7 +286,7 @@
       {
         "task": "inventory-total-notebook",
         "passed": true,
-        "duration_ms": 121,
+        "duration_ms": 120,
         "input_tokens": 807,
         "output_tokens": 52,
         "steps": 4
@@ -294,7 +294,7 @@
       {
         "task": "open-orders-audit",
         "passed": true,
-        "duration_ms": 137,
+        "duration_ms": 136,
         "input_tokens": 1276,
         "output_tokens": 59,
         "steps": 6
@@ -304,7 +304,7 @@
       {
         "task": "calc-arithmetic",
         "passed": true,
-        "duration_ms": 607,
+        "duration_ms": 606,
         "input_tokens": 607,
         "output_tokens": 17,
         "steps": 1
@@ -320,7 +320,7 @@
       {
         "task": "fetch-order-status",
         "passed": true,
-        "duration_ms": 606,
+        "duration_ms": 607,
         "input_tokens": 649,
         "output_tokens": 14,
         "steps": 1
@@ -344,7 +344,7 @@
       {
         "task": "fetch-calc-order-total",
         "passed": true,
-        "duration_ms": 708,
+        "duration_ms": 709,
         "input_tokens": 1068,
         "output_tokens": 38,
         "steps": 3
@@ -352,7 +352,7 @@
       {
         "task": "search-fetch-inventory",
         "passed": true,
-        "duration_ms": 708,
+        "duration_ms": 707,
         "input_tokens": 1120,
         "output_tokens": 25,
         "steps": 2
@@ -360,7 +360,7 @@
       {
         "task": "fetch-convert-usd",
         "passed": true,
-        "duration_ms": 706,
+        "duration_ms": 608,
         "input_tokens": 1048,
         "output_tokens": 31,
         "steps": 3
@@ -368,7 +368,7 @@
       {
         "task": "inventory-total-notebook",
         "passed": true,
-        "duration_ms": 809,
+        "duration_ms": 808,
         "input_tokens": 2036,
         "output_tokens": 52,
         "steps": 4
@@ -376,7 +376,7 @@
       {
         "task": "open-orders-audit",
         "passed": true,
-        "duration_ms": 807,
+        "duration_ms": 809,
         "input_tokens": 2504,
         "output_tokens": 59,
         "steps": 6
@@ -384,7 +384,7 @@
       {
         "task": "calc-arithmetic",
         "passed": true,
-        "duration_ms": 606,
+        "duration_ms": 608,
         "input_tokens": 607,
         "output_tokens": 17,
         "steps": 1
@@ -416,7 +416,7 @@
       {
         "task": "search-calc-capacity",
         "passed": true,
-        "duration_ms": 709,
+        "duration_ms": 707,
         "input_tokens": 1315,
         "output_tokens": 34,
         "steps": 2
@@ -424,7 +424,7 @@
       {
         "task": "fetch-calc-order-total",
         "passed": true,
-        "duration_ms": 707,
+        "duration_ms": 708,
         "input_tokens": 1068,
         "output_tokens": 38,
         "steps": 3
@@ -432,7 +432,7 @@
       {
         "task": "search-fetch-inventory",
         "passed": true,
-        "duration_ms": 707,
+        "duration_ms": 708,
         "input_tokens": 1120,
         "output_tokens": 25,
         "steps": 2
@@ -440,7 +440,7 @@
       {
         "task": "fetch-convert-usd",
         "passed": true,
-        "duration_ms": 707,
+        "duration_ms": 708,
         "input_tokens": 1048,
         "output_tokens": 31,
         "steps": 3
@@ -456,7 +456,7 @@
       {
         "task": "open-orders-audit",
         "passed": true,
-        "duration_ms": 809,
+        "duration_ms": 910,
         "input_tokens": 2504,
         "output_tokens": 59,
         "steps": 6
@@ -464,7 +464,7 @@
       {
         "task": "calc-arithmetic",
         "passed": true,
-        "duration_ms": 607,
+        "duration_ms": 707,
         "input_tokens": 607,
         "output_tokens": 17,
         "steps": 1
@@ -472,7 +472,7 @@
       {
         "task": "search-founder",
         "passed": true,
-        "duration_ms": 606,
+        "duration_ms": 802,
         "input_tokens": 755,
         "output_tokens": 20,
         "steps": 1
@@ -488,7 +488,7 @@
       {
         "task": "notebook-roundtrip",
         "passed": true,
-        "duration_ms": 706,
+        "duration_ms": 707,
         "input_tokens": 985,
         "output_tokens": 22,
         "steps": 2
@@ -496,7 +496,7 @@
       {
         "task": "search-calc-capacity",
         "passed": true,
-        "duration_ms": 706,
+        "duration_ms": 709,
         "input_tokens": 1315,
         "output_tokens": 34,
         "steps": 2
@@ -512,7 +512,7 @@
       {
         "task": "search-fetch-inventory",
         "passed": true,
-        "duration_ms": 709,
+        "duration_ms": 708,
         "input_tokens": 1120,
         "output_tokens": 25,
         "steps": 2
@@ -520,7 +520,7 @@
       {
         "task": "fetch-convert-usd",
         "passed": true,
-        "duration_ms": 707,
+        "duration_ms": 709,
         "input_tokens": 1048,
         "output_tokens": 31,
         "steps": 3
@@ -528,7 +528,7 @@
       {
         "task": "inventory-total-notebook",
         "passed": true,
-        "duration_ms": 810,
+        "duration_ms": 908,
         "input_tokens": 2036,
         "output_tokens": 52,
         "steps": 4
@@ -536,7 +536,7 @@
       {
         "task": "open-orders-audit",
         "passed": true,
-        "duration_ms": 809,
+        "duration_ms": 810,
         "input_tokens": 2504,
         "output_tokens": 59,
         "steps": 6
@@ -546,248 +546,6 @@
       {
         "task": "calc-arithmetic",
         "passed": true,
-        "duration_ms": 49,
-        "input_tokens": 115,
-        "output_tokens": 17,
-        "steps": 1
-      },
-      {
-        "task": "search-founder",
-        "passed": true,
-        "duration_ms": 49,
-        "input_tokens": 263,
-        "output_tokens": 20,
-        "steps": 1
-      },
-      {
-        "task": "fetch-order-status",
-        "passed": true,
-        "duration_ms": 56,
-        "input_tokens": 157,
-        "output_tokens": 14,
-        "steps": 1
-      },
-      {
-        "task": "notebook-roundtrip",
-        "passed": true,
-        "duration_ms": 72,
-        "input_tokens": 248,
-        "output_tokens": 22,
-        "steps": 2
-      },
-      {
-        "task": "search-calc-capacity",
-        "passed": true,
-        "duration_ms": 73,
-        "input_tokens": 579,
-        "output_tokens": 34,
-        "steps": 2
-      },
-      {
-        "task": "fetch-calc-order-total",
-        "passed": true,
-        "duration_ms": 88,
-        "input_tokens": 331,
-        "output_tokens": 38,
-        "steps": 3
-      },
-      {
-        "task": "search-fetch-inventory",
-        "passed": true,
-        "duration_ms": 79,
-        "input_tokens": 382,
-        "output_tokens": 25,
-        "steps": 2
-      },
-      {
-        "task": "fetch-convert-usd",
-        "passed": true,
-        "duration_ms": 88,
-        "input_tokens": 310,
-        "output_tokens": 31,
-        "steps": 3
-      },
-      {
-        "task": "inventory-total-notebook",
-        "passed": true,
-        "duration_ms": 128,
-        "input_tokens": 807,
-        "output_tokens": 52,
-        "steps": 4
-      },
-      {
-        "task": "open-orders-audit",
-        "passed": true,
-        "duration_ms": 146,
-        "input_tokens": 1276,
-        "output_tokens": 59,
-        "steps": 6
-      },
-      {
-        "task": "calc-arithmetic",
-        "passed": true,
-        "duration_ms": 49,
-        "input_tokens": 115,
-        "output_tokens": 17,
-        "steps": 1
-      },
-      {
-        "task": "search-founder",
-        "passed": true,
-        "duration_ms": 49,
-        "input_tokens": 263,
-        "output_tokens": 20,
-        "steps": 1
-      },
-      {
-        "task": "fetch-order-status",
-        "passed": true,
-        "duration_ms": 55,
-        "input_tokens": 157,
-        "output_tokens": 14,
-        "steps": 1
-      },
-      {
-        "task": "notebook-roundtrip",
-        "passed": true,
-        "duration_ms": 72,
-        "input_tokens": 248,
-        "output_tokens": 22,
-        "steps": 2
-      },
-      {
-        "task": "search-calc-capacity",
-        "passed": true,
-        "duration_ms": 73,
-        "input_tokens": 579,
-        "output_tokens": 34,
-        "steps": 2
-      },
-      {
-        "task": "fetch-calc-order-total",
-        "passed": true,
-        "duration_ms": 88,
-        "input_tokens": 331,
-        "output_tokens": 38,
-        "steps": 3
-      },
-      {
-        "task": "search-fetch-inventory",
-        "passed": true,
-        "duration_ms": 80,
-        "input_tokens": 382,
-        "output_tokens": 25,
-        "steps": 2
-      },
-      {
-        "task": "fetch-convert-usd",
-        "passed": true,
-        "duration_ms": 88,
-        "input_tokens": 310,
-        "output_tokens": 31,
-        "steps": 3
-      },
-      {
-        "task": "inventory-total-notebook",
-        "passed": true,
-        "duration_ms": 129,
-        "input_tokens": 807,
-        "output_tokens": 52,
-        "steps": 4
-      },
-      {
-        "task": "open-orders-audit",
-        "passed": true,
-        "duration_ms": 145,
-        "input_tokens": 1276,
-        "output_tokens": 59,
-        "steps": 6
-      },
-      {
-        "task": "calc-arithmetic",
-        "passed": true,
-        "duration_ms": 49,
-        "input_tokens": 115,
-        "output_tokens": 17,
-        "steps": 1
-      },
-      {
-        "task": "search-founder",
-        "passed": true,
-        "duration_ms": 49,
-        "input_tokens": 263,
-        "output_tokens": 20,
-        "steps": 1
-      },
-      {
-        "task": "fetch-order-status",
-        "passed": true,
-        "duration_ms": 55,
-        "input_tokens": 157,
-        "output_tokens": 14,
-        "steps": 1
-      },
-      {
-        "task": "notebook-roundtrip",
-        "passed": true,
-        "duration_ms": 72,
-        "input_tokens": 248,
-        "output_tokens": 22,
-        "steps": 2
-      },
-      {
-        "task": "search-calc-capacity",
-        "passed": true,
-        "duration_ms": 73,
-        "input_tokens": 579,
-        "output_tokens": 34,
-        "steps": 2
-      },
-      {
-        "task": "fetch-calc-order-total",
-        "passed": true,
-        "duration_ms": 88,
-        "input_tokens": 331,
-        "output_tokens": 38,
-        "steps": 3
-      },
-      {
-        "task": "search-fetch-inventory",
-        "passed": true,
-        "duration_ms": 79,
-        "input_tokens": 382,
-        "output_tokens": 25,
-        "steps": 2
-      },
-      {
-        "task": "fetch-convert-usd",
-        "passed": true,
-        "duration_ms": 87,
-        "input_tokens": 310,
-        "output_tokens": 31,
-        "steps": 3
-      },
-      {
-        "task": "inventory-total-notebook",
-        "passed": true,
-        "duration_ms": 128,
-        "input_tokens": 807,
-        "output_tokens": 52,
-        "steps": 4
-      },
-      {
-        "task": "open-orders-audit",
-        "passed": true,
-        "duration_ms": 144,
-        "input_tokens": 1276,
-        "output_tokens": 59,
-        "steps": 6
-      }
-    ],
-    "openai-agents": [
-      {
-        "task": "calc-arithmetic",
-        "passed": true,
         "duration_ms": 48,
         "input_tokens": 115,
         "output_tokens": 17,
@@ -796,87 +554,7 @@
       {
         "task": "search-founder",
         "passed": true,
-        "duration_ms": 48,
-        "input_tokens": 263,
-        "output_tokens": 20,
-        "steps": 1
-      },
-      {
-        "task": "fetch-order-status",
-        "passed": true,
-        "duration_ms": 55,
-        "input_tokens": 157,
-        "output_tokens": 14,
-        "steps": 1
-      },
-      {
-        "task": "notebook-roundtrip",
-        "passed": true,
-        "duration_ms": 72,
-        "input_tokens": 248,
-        "output_tokens": 22,
-        "steps": 2
-      },
-      {
-        "task": "search-calc-capacity",
-        "passed": true,
-        "duration_ms": 73,
-        "input_tokens": 579,
-        "output_tokens": 34,
-        "steps": 2
-      },
-      {
-        "task": "fetch-calc-order-total",
-        "passed": true,
-        "duration_ms": 88,
-        "input_tokens": 331,
-        "output_tokens": 38,
-        "steps": 3
-      },
-      {
-        "task": "search-fetch-inventory",
-        "passed": true,
-        "duration_ms": 79,
-        "input_tokens": 382,
-        "output_tokens": 25,
-        "steps": 2
-      },
-      {
-        "task": "fetch-convert-usd",
-        "passed": true,
-        "duration_ms": 87,
-        "input_tokens": 310,
-        "output_tokens": 31,
-        "steps": 3
-      },
-      {
-        "task": "inventory-total-notebook",
-        "passed": true,
-        "duration_ms": 128,
-        "input_tokens": 807,
-        "output_tokens": 52,
-        "steps": 4
-      },
-      {
-        "task": "open-orders-audit",
-        "passed": true,
-        "duration_ms": 147,
-        "input_tokens": 1276,
-        "output_tokens": 59,
-        "steps": 6
-      },
-      {
-        "task": "calc-arithmetic",
-        "passed": true,
-        "duration_ms": 48,
-        "input_tokens": 115,
-        "output_tokens": 17,
-        "steps": 1
-      },
-      {
-        "task": "search-founder",
-        "passed": true,
-        "duration_ms": 48,
+        "duration_ms": 49,
         "input_tokens": 263,
         "output_tokens": 20,
         "steps": 1
@@ -924,6 +602,328 @@
       {
         "task": "fetch-convert-usd",
         "passed": true,
+        "duration_ms": 88,
+        "input_tokens": 310,
+        "output_tokens": 31,
+        "steps": 3
+      },
+      {
+        "task": "inventory-total-notebook",
+        "passed": true,
+        "duration_ms": 130,
+        "input_tokens": 807,
+        "output_tokens": 52,
+        "steps": 4
+      },
+      {
+        "task": "open-orders-audit",
+        "passed": true,
+        "duration_ms": 146,
+        "input_tokens": 1276,
+        "output_tokens": 59,
+        "steps": 6
+      },
+      {
+        "task": "calc-arithmetic",
+        "passed": true,
+        "duration_ms": 49,
+        "input_tokens": 115,
+        "output_tokens": 17,
+        "steps": 1
+      },
+      {
+        "task": "search-founder",
+        "passed": true,
+        "duration_ms": 50,
+        "input_tokens": 263,
+        "output_tokens": 20,
+        "steps": 1
+      },
+      {
+        "task": "fetch-order-status",
+        "passed": true,
+        "duration_ms": 55,
+        "input_tokens": 157,
+        "output_tokens": 14,
+        "steps": 1
+      },
+      {
+        "task": "notebook-roundtrip",
+        "passed": true,
+        "duration_ms": 72,
+        "input_tokens": 248,
+        "output_tokens": 22,
+        "steps": 2
+      },
+      {
+        "task": "search-calc-capacity",
+        "passed": true,
+        "duration_ms": 73,
+        "input_tokens": 579,
+        "output_tokens": 34,
+        "steps": 2
+      },
+      {
+        "task": "fetch-calc-order-total",
+        "passed": true,
+        "duration_ms": 88,
+        "input_tokens": 331,
+        "output_tokens": 38,
+        "steps": 3
+      },
+      {
+        "task": "search-fetch-inventory",
+        "passed": true,
+        "duration_ms": 80,
+        "input_tokens": 382,
+        "output_tokens": 25,
+        "steps": 2
+      },
+      {
+        "task": "fetch-convert-usd",
+        "passed": true,
+        "duration_ms": 86,
+        "input_tokens": 310,
+        "output_tokens": 31,
+        "steps": 3
+      },
+      {
+        "task": "inventory-total-notebook",
+        "passed": true,
+        "duration_ms": 130,
+        "input_tokens": 807,
+        "output_tokens": 52,
+        "steps": 4
+      },
+      {
+        "task": "open-orders-audit",
+        "passed": true,
+        "duration_ms": 144,
+        "input_tokens": 1276,
+        "output_tokens": 59,
+        "steps": 6
+      },
+      {
+        "task": "calc-arithmetic",
+        "passed": true,
+        "duration_ms": 48,
+        "input_tokens": 115,
+        "output_tokens": 17,
+        "steps": 1
+      },
+      {
+        "task": "search-founder",
+        "passed": true,
+        "duration_ms": 49,
+        "input_tokens": 263,
+        "output_tokens": 20,
+        "steps": 1
+      },
+      {
+        "task": "fetch-order-status",
+        "passed": true,
+        "duration_ms": 55,
+        "input_tokens": 157,
+        "output_tokens": 14,
+        "steps": 1
+      },
+      {
+        "task": "notebook-roundtrip",
+        "passed": true,
+        "duration_ms": 73,
+        "input_tokens": 248,
+        "output_tokens": 22,
+        "steps": 2
+      },
+      {
+        "task": "search-calc-capacity",
+        "passed": true,
+        "duration_ms": 73,
+        "input_tokens": 579,
+        "output_tokens": 34,
+        "steps": 2
+      },
+      {
+        "task": "fetch-calc-order-total",
+        "passed": true,
+        "duration_ms": 88,
+        "input_tokens": 331,
+        "output_tokens": 38,
+        "steps": 3
+      },
+      {
+        "task": "search-fetch-inventory",
+        "passed": true,
+        "duration_ms": 79,
+        "input_tokens": 382,
+        "output_tokens": 25,
+        "steps": 2
+      },
+      {
+        "task": "fetch-convert-usd",
+        "passed": true,
+        "duration_ms": 87,
+        "input_tokens": 310,
+        "output_tokens": 31,
+        "steps": 3
+      },
+      {
+        "task": "inventory-total-notebook",
+        "passed": true,
+        "duration_ms": 128,
+        "input_tokens": 807,
+        "output_tokens": 52,
+        "steps": 4
+      },
+      {
+        "task": "open-orders-audit",
+        "passed": true,
+        "duration_ms": 143,
+        "input_tokens": 1276,
+        "output_tokens": 59,
+        "steps": 6
+      }
+    ],
+    "openai-agents": [
+      {
+        "task": "calc-arithmetic",
+        "passed": true,
+        "duration_ms": 48,
+        "input_tokens": 115,
+        "output_tokens": 17,
+        "steps": 1
+      },
+      {
+        "task": "search-founder",
+        "passed": true,
+        "duration_ms": 48,
+        "input_tokens": 263,
+        "output_tokens": 20,
+        "steps": 1
+      },
+      {
+        "task": "fetch-order-status",
+        "passed": true,
+        "duration_ms": 54,
+        "input_tokens": 157,
+        "output_tokens": 14,
+        "steps": 1
+      },
+      {
+        "task": "notebook-roundtrip",
+        "passed": true,
+        "duration_ms": 71,
+        "input_tokens": 248,
+        "output_tokens": 22,
+        "steps": 2
+      },
+      {
+        "task": "search-calc-capacity",
+        "passed": true,
+        "duration_ms": 72,
+        "input_tokens": 579,
+        "output_tokens": 34,
+        "steps": 2
+      },
+      {
+        "task": "fetch-calc-order-total",
+        "passed": true,
+        "duration_ms": 86,
+        "input_tokens": 331,
+        "output_tokens": 38,
+        "steps": 3
+      },
+      {
+        "task": "search-fetch-inventory",
+        "passed": true,
+        "duration_ms": 79,
+        "input_tokens": 382,
+        "output_tokens": 25,
+        "steps": 2
+      },
+      {
+        "task": "fetch-convert-usd",
+        "passed": true,
+        "duration_ms": 85,
+        "input_tokens": 310,
+        "output_tokens": 31,
+        "steps": 3
+      },
+      {
+        "task": "inventory-total-notebook",
+        "passed": true,
+        "duration_ms": 128,
+        "input_tokens": 807,
+        "output_tokens": 52,
+        "steps": 4
+      },
+      {
+        "task": "open-orders-audit",
+        "passed": true,
+        "duration_ms": 145,
+        "input_tokens": 1276,
+        "output_tokens": 59,
+        "steps": 6
+      },
+      {
+        "task": "calc-arithmetic",
+        "passed": true,
+        "duration_ms": 47,
+        "input_tokens": 115,
+        "output_tokens": 17,
+        "steps": 1
+      },
+      {
+        "task": "search-founder",
+        "passed": true,
+        "duration_ms": 47,
+        "input_tokens": 263,
+        "output_tokens": 20,
+        "steps": 1
+      },
+      {
+        "task": "fetch-order-status",
+        "passed": true,
+        "duration_ms": 54,
+        "input_tokens": 157,
+        "output_tokens": 14,
+        "steps": 1
+      },
+      {
+        "task": "notebook-roundtrip",
+        "passed": true,
+        "duration_ms": 71,
+        "input_tokens": 248,
+        "output_tokens": 22,
+        "steps": 2
+      },
+      {
+        "task": "search-calc-capacity",
+        "passed": true,
+        "duration_ms": 73,
+        "input_tokens": 579,
+        "output_tokens": 34,
+        "steps": 2
+      },
+      {
+        "task": "fetch-calc-order-total",
+        "passed": true,
+        "duration_ms": 87,
+        "input_tokens": 331,
+        "output_tokens": 38,
+        "steps": 3
+      },
+      {
+        "task": "search-fetch-inventory",
+        "passed": true,
+        "duration_ms": 79,
+        "input_tokens": 382,
+        "output_tokens": 25,
+        "steps": 2
+      },
+      {
+        "task": "fetch-convert-usd",
+        "passed": true,
         "duration_ms": 87,
         "input_tokens": 310,
         "output_tokens": 31,
@@ -940,7 +940,7 @@
       {
         "task": "open-orders-audit",
         "passed": true,
-        "duration_ms": 147,
+        "duration_ms": 145,
         "input_tokens": 1276,
         "output_tokens": 59,
         "steps": 6
@@ -964,7 +964,7 @@
       {
         "task": "fetch-order-status",
         "passed": true,
-        "duration_ms": 55,
+        "duration_ms": 54,
         "input_tokens": 157,
         "output_tokens": 14,
         "steps": 1
@@ -972,7 +972,7 @@
       {
         "task": "notebook-roundtrip",
         "passed": true,
-        "duration_ms": 72,
+        "duration_ms": 71,
         "input_tokens": 248,
         "output_tokens": 22,
         "steps": 2
@@ -1030,86 +1030,6 @@
       {
         "task": "calc-arithmetic",
         "passed": true,
-        "duration_ms": 51,
-        "input_tokens": 115,
-        "output_tokens": 17,
-        "steps": 1
-      },
-      {
-        "task": "search-founder",
-        "passed": true,
-        "duration_ms": 51,
-        "input_tokens": 263,
-        "output_tokens": 20,
-        "steps": 1
-      },
-      {
-        "task": "fetch-order-status",
-        "passed": true,
-        "duration_ms": 57,
-        "input_tokens": 157,
-        "output_tokens": 14,
-        "steps": 1
-      },
-      {
-        "task": "notebook-roundtrip",
-        "passed": true,
-        "duration_ms": 74,
-        "input_tokens": 248,
-        "output_tokens": 22,
-        "steps": 2
-      },
-      {
-        "task": "search-calc-capacity",
-        "passed": true,
-        "duration_ms": 76,
-        "input_tokens": 579,
-        "output_tokens": 34,
-        "steps": 2
-      },
-      {
-        "task": "fetch-calc-order-total",
-        "passed": true,
-        "duration_ms": 91,
-        "input_tokens": 331,
-        "output_tokens": 38,
-        "steps": 3
-      },
-      {
-        "task": "search-fetch-inventory",
-        "passed": true,
-        "duration_ms": 83,
-        "input_tokens": 382,
-        "output_tokens": 25,
-        "steps": 2
-      },
-      {
-        "task": "fetch-convert-usd",
-        "passed": true,
-        "duration_ms": 91,
-        "input_tokens": 310,
-        "output_tokens": 31,
-        "steps": 3
-      },
-      {
-        "task": "inventory-total-notebook",
-        "passed": true,
-        "duration_ms": 133,
-        "input_tokens": 807,
-        "output_tokens": 52,
-        "steps": 4
-      },
-      {
-        "task": "open-orders-audit",
-        "passed": true,
-        "duration_ms": 149,
-        "input_tokens": 1276,
-        "output_tokens": 59,
-        "steps": 6
-      },
-      {
-        "task": "calc-arithmetic",
-        "passed": true,
         "duration_ms": 50,
         "input_tokens": 115,
         "output_tokens": 17,
@@ -1127,86 +1047,6 @@
         "task": "fetch-order-status",
         "passed": true,
         "duration_ms": 57,
-        "input_tokens": 157,
-        "output_tokens": 14,
-        "steps": 1
-      },
-      {
-        "task": "notebook-roundtrip",
-        "passed": true,
-        "duration_ms": 74,
-        "input_tokens": 248,
-        "output_tokens": 22,
-        "steps": 2
-      },
-      {
-        "task": "search-calc-capacity",
-        "passed": true,
-        "duration_ms": 76,
-        "input_tokens": 579,
-        "output_tokens": 34,
-        "steps": 2
-      },
-      {
-        "task": "fetch-calc-order-total",
-        "passed": true,
-        "duration_ms": 92,
-        "input_tokens": 331,
-        "output_tokens": 38,
-        "steps": 3
-      },
-      {
-        "task": "search-fetch-inventory",
-        "passed": true,
-        "duration_ms": 82,
-        "input_tokens": 382,
-        "output_tokens": 25,
-        "steps": 2
-      },
-      {
-        "task": "fetch-convert-usd",
-        "passed": true,
-        "duration_ms": 91,
-        "input_tokens": 310,
-        "output_tokens": 31,
-        "steps": 3
-      },
-      {
-        "task": "inventory-total-notebook",
-        "passed": true,
-        "duration_ms": 133,
-        "input_tokens": 807,
-        "output_tokens": 52,
-        "steps": 4
-      },
-      {
-        "task": "open-orders-audit",
-        "passed": true,
-        "duration_ms": 149,
-        "input_tokens": 1276,
-        "output_tokens": 59,
-        "steps": 6
-      },
-      {
-        "task": "calc-arithmetic",
-        "passed": true,
-        "duration_ms": 50,
-        "input_tokens": 115,
-        "output_tokens": 17,
-        "steps": 1
-      },
-      {
-        "task": "search-founder",
-        "passed": true,
-        "duration_ms": 51,
-        "input_tokens": 263,
-        "output_tokens": 20,
-        "steps": 1
-      },
-      {
-        "task": "fetch-order-status",
-        "passed": true,
-        "duration_ms": 56,
         "input_tokens": 157,
         "output_tokens": 14,
         "steps": 1
@@ -1230,6 +1070,166 @@
       {
         "task": "fetch-calc-order-total",
         "passed": true,
+        "duration_ms": 90,
+        "input_tokens": 331,
+        "output_tokens": 38,
+        "steps": 3
+      },
+      {
+        "task": "search-fetch-inventory",
+        "passed": true,
+        "duration_ms": 83,
+        "input_tokens": 382,
+        "output_tokens": 25,
+        "steps": 2
+      },
+      {
+        "task": "fetch-convert-usd",
+        "passed": true,
+        "duration_ms": 90,
+        "input_tokens": 310,
+        "output_tokens": 31,
+        "steps": 3
+      },
+      {
+        "task": "inventory-total-notebook",
+        "passed": true,
+        "duration_ms": 134,
+        "input_tokens": 807,
+        "output_tokens": 52,
+        "steps": 4
+      },
+      {
+        "task": "open-orders-audit",
+        "passed": true,
+        "duration_ms": 151,
+        "input_tokens": 1276,
+        "output_tokens": 59,
+        "steps": 6
+      },
+      {
+        "task": "calc-arithmetic",
+        "passed": true,
+        "duration_ms": 50,
+        "input_tokens": 115,
+        "output_tokens": 17,
+        "steps": 1
+      },
+      {
+        "task": "search-founder",
+        "passed": true,
+        "duration_ms": 50,
+        "input_tokens": 263,
+        "output_tokens": 20,
+        "steps": 1
+      },
+      {
+        "task": "fetch-order-status",
+        "passed": true,
+        "duration_ms": 58,
+        "input_tokens": 157,
+        "output_tokens": 14,
+        "steps": 1
+      },
+      {
+        "task": "notebook-roundtrip",
+        "passed": true,
+        "duration_ms": 75,
+        "input_tokens": 248,
+        "output_tokens": 22,
+        "steps": 2
+      },
+      {
+        "task": "search-calc-capacity",
+        "passed": true,
+        "duration_ms": 75,
+        "input_tokens": 579,
+        "output_tokens": 34,
+        "steps": 2
+      },
+      {
+        "task": "fetch-calc-order-total",
+        "passed": true,
+        "duration_ms": 91,
+        "input_tokens": 331,
+        "output_tokens": 38,
+        "steps": 3
+      },
+      {
+        "task": "search-fetch-inventory",
+        "passed": true,
+        "duration_ms": 82,
+        "input_tokens": 382,
+        "output_tokens": 25,
+        "steps": 2
+      },
+      {
+        "task": "fetch-convert-usd",
+        "passed": true,
+        "duration_ms": 92,
+        "input_tokens": 310,
+        "output_tokens": 31,
+        "steps": 3
+      },
+      {
+        "task": "inventory-total-notebook",
+        "passed": true,
+        "duration_ms": 134,
+        "input_tokens": 807,
+        "output_tokens": 52,
+        "steps": 4
+      },
+      {
+        "task": "open-orders-audit",
+        "passed": true,
+        "duration_ms": 151,
+        "input_tokens": 1276,
+        "output_tokens": 59,
+        "steps": 6
+      },
+      {
+        "task": "calc-arithmetic",
+        "passed": true,
+        "duration_ms": 51,
+        "input_tokens": 115,
+        "output_tokens": 17,
+        "steps": 1
+      },
+      {
+        "task": "search-founder",
+        "passed": true,
+        "duration_ms": 51,
+        "input_tokens": 263,
+        "output_tokens": 20,
+        "steps": 1
+      },
+      {
+        "task": "fetch-order-status",
+        "passed": true,
+        "duration_ms": 57,
+        "input_tokens": 157,
+        "output_tokens": 14,
+        "steps": 1
+      },
+      {
+        "task": "notebook-roundtrip",
+        "passed": true,
+        "duration_ms": 74,
+        "input_tokens": 248,
+        "output_tokens": 22,
+        "steps": 2
+      },
+      {
+        "task": "search-calc-capacity",
+        "passed": true,
+        "duration_ms": 76,
+        "input_tokens": 579,
+        "output_tokens": 34,
+        "steps": 2
+      },
+      {
+        "task": "fetch-calc-order-total",
+        "passed": true,
         "duration_ms": 92,
         "input_tokens": 331,
         "output_tokens": 38,
@@ -1254,7 +1254,7 @@
       {
         "task": "inventory-total-notebook",
         "passed": true,
-        "duration_ms": 132,
+        "duration_ms": 133,
         "input_tokens": 807,
         "output_tokens": 52,
         "steps": 4
@@ -1262,14 +1262,14 @@
       {
         "task": "open-orders-audit",
         "passed": true,
-        "duration_ms": 151,
+        "duration_ms": 152,
         "input_tokens": 1276,
         "output_tokens": 59,
         "steps": 6
       }
     ]
   },
-  "commit": "dc4f8c3",
+  "commit": "44cdb97",
   "date": "2026-12-03",
   "machine": "Linux x86_64, 4 CPU, Python 3.12.16"
 }
