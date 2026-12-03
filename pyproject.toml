@@ -1,6 +1,6 @@
 [project]
 name = "agent-harness-shootout"
-version = "0.4.1"
+version = "0.4.2"
 description = "The same ten agent tasks run through five harnesses, with trajectories, tokens, latency and success side by side."
 readme = "README.md"
 license = "MIT"
