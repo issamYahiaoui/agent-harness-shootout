@@ -27,8 +27,16 @@ async function startRun(page: Page, harness: string, task: string): Promise<void
   await page.getByLabel("Harness").selectOption(harness);
   await page.getByLabel("Task").selectOption(task);
   await page.waitForTimeout(600);
+  // The page auto-starts an example; wait for the run started here, not that one.
+  const current = page.getByTestId("run-stream");
+  const previous = (await current.count())
+    ? await current.first().getAttribute("data-run-id")
+    : null;
   await page.getByRole("button", { name: "Start run" }).click();
-  await page.getByTestId("run-summary").waitFor({ timeout: RUN_TIMEOUT_MS });
+  const fresh = previous
+    ? `[data-testid="run-stream"][data-phase="finished"]:not([data-run-id="${previous}"])`
+    : '[data-testid="run-stream"][data-phase="finished"]';
+  await page.locator(fresh).getByTestId("run-summary").waitFor({ timeout: RUN_TIMEOUT_MS });
 }
 
 async function compare(page: Page): Promise<void> {

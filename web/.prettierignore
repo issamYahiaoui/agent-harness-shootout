@@ -6,3 +6,5 @@ demo/out
 pnpm-lock.yaml
 next-env.d.ts
 cloudflare-env.d.ts
+styles/ink.css
+styles/fonts

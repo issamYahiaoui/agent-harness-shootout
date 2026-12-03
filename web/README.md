@@ -111,3 +111,13 @@ TypeScript is pinned to **6.0.x**, not 7.0. Next 16.4 can type-check with TypeSc
 (button, card, table, badge, native-select, label), built on `radix-ui`,
 `class-variance-authority` and `cn()` (`lib/utils.ts`). `components.json` is set up, so
 `pnpm dlx shadcn@latest add <component>` works when the registry is reachable.
+
+## Look
+
+Black, white and neutral grey only. `styles/ink.css` and `styles/fonts/` are a vendored shared
+stylesheet (do not edit them; see `styles/README.md`); `app/globals.css` imports it into
+Tailwind's base layer and maps the shadcn/ui tokens onto its variables. The site opens in the
+dark theme for every visitor; the header button sets `data-theme="light"` on `<html>` and the
+choice is kept in `localStorage`. Pass and fail are a shape and a word (`.state.ok`,
+`.state.fail`), never a colour. `tests/theme.test.ts` fails if a stylesheet gains a colour with
+a hue.

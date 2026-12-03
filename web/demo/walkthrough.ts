@@ -44,11 +44,28 @@ async function caption(page: Page, text: string, holdMs: number): Promise<void> 
   await page.waitForTimeout(holdMs);
 }
 
+/**
+ * Clicks Start run and waits for that run to finish. The page auto-starts an example on load,
+ * so a summary may already be on screen; waiting for any summary would race against it.
+ */
+async function startAndFinish(page: Page): Promise<void> {
+  const current = page.getByTestId("run-stream");
+  const previous = (await current.count())
+    ? await current.first().getAttribute("data-run-id")
+    : null;
+  await page.getByRole("button", { name: "Start run" }).click();
+  const fresh = previous
+    ? `[data-testid="run-stream"][data-phase="finished"]:not([data-run-id="${previous}"])`
+    : '[data-testid="run-stream"][data-phase="finished"]';
+  const summary = page.locator(fresh).getByTestId("run-summary");
+  await summary.waitFor({ timeout: RUN_TIMEOUT_MS });
+  await summary.scrollIntoViewIfNeeded();
+}
+
 async function run(page: Page, harness: string, task: string): Promise<void> {
   await page.getByLabel("Harness").selectOption(harness);
   await page.getByLabel("Task").selectOption(task);
-  await page.getByRole("button", { name: "Start run" }).click();
-  await page.getByTestId("run-summary").waitFor({ timeout: RUN_TIMEOUT_MS });
+  await startAndFinish(page);
 }
 
 async function main(): Promise<void> {
@@ -73,9 +90,7 @@ async function main(): Promise<void> {
     );
     await page.getByLabel("Harness").selectOption("langgraph");
     await caption(page, "Run it through LangGraph and watch each tool call arrive.", 2500);
-    await page.getByRole("button", { name: "Start run" }).click();
-    await page.getByTestId("run-summary").waitFor({ timeout: RUN_TIMEOUT_MS });
-    await page.getByTestId("run-summary").scrollIntoViewIfNeeded();
+    await startAndFinish(page);
     await caption(page, "Passed: the checker found A100 and A102 in the final answer.", 5000);
     await caption(
       page,

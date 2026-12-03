@@ -23,10 +23,7 @@ export function RunSummary({
           </span>
         )}
         {showPermalink && (
-          <Link
-            href={`/runs/${run.id}`}
-            className="ml-auto text-primary underline-offset-4 hover:underline"
-          >
+          <Link href={`/runs/${run.id}`} className="ml-auto underline underline-offset-4">
             permalink
           </Link>
         )}

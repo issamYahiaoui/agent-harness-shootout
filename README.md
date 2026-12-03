@@ -49,7 +49,7 @@ machine and commit are under the table below, and the raw runs are in `docs/numb
 | What | Number | How it was measured |
 |---|---|---|
 | Source | 3,420 Python, 20 Markdown, 20 Mako, 6 JSON lines | `scc src` (code lines, no blanks or comments) |
-| Web UI | 1,496 TypeScript, 86 CSS lines | `scc web/app web/components web/lib` |
+| Web UI | 1,539 TypeScript, 59 CSS lines | `scc web/app web/components web/lib` |
 | Tests | 1,558 Python, 40 JSON lines | `scc tests` |
 | Baseline loop | 85 lines | `scc src/shootout/adapters/harnesses/baseline.py` |
 | Test suite | 179 tests, 96.8% line coverage, 78.9 s | `pytest --cov=shootout`, wall time on Linux x86_64, 4 CPU, Python 3.12.16 |
@@ -203,8 +203,8 @@ There is no analytics and nothing asks for a key.
 `make playground-e2e` starts the API and the UI locally and drives the page with Playwright
 (`web/e2e/playground.ts`): the default example must show a passing result within ten seconds,
 a preset must start from the keyboard, an edited input must run, and the page must fit a phone
-screen in the dark theme. CI runs it on every pull request, and the deploy job runs the same
-script against the live site after each release.
+screen in both themes, opening dark and remembering a switch to light. CI runs it on every
+pull request, and the deploy job runs the same script against the live site after each release.
 
 ### Regenerating the leaderboard
 

@@ -54,20 +54,19 @@ export function RunLauncher({ harnesses, tasks }: { harnesses: string[]; tasks: 
   return (
     <div className="space-y-4">
       {presets.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Examples">
-          <span className="text-sm text-muted-foreground">Examples</span>
+        <div className="chips items-center" role="group" aria-label="Examples">
+          <span className="mr-1 text-sm text-muted-foreground">Examples</span>
           {presets.map((preset) => (
-            <Button
+            <button
               key={preset.label}
               type="button"
-              size="sm"
-              variant={preset === activePreset ? "secondary" : "outline"}
+              className="chip disabled:cursor-not-allowed disabled:opacity-45"
               aria-pressed={preset === activePreset}
               disabled={starting}
               onClick={() => choose(preset)}
             >
               {preset.label}
-            </Button>
+            </button>
           ))}
         </div>
       )}
