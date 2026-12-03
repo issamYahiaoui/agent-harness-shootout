@@ -27,7 +27,7 @@ serve:
 docker:
 	docker build -t agent-harness-shootout .
 
-# "By the numbers" (STANDARDS 4.13): measure, then write the README table from the results.
+# "By the numbers": measure, then write the README table from the results.
 stats:
 	uv run python scripts/by_the_numbers.py stats $(if $(IMAGE_SIZE_BYTES),--image-size-bytes $(IMAGE_SIZE_BYTES))
 	uv run python scripts/by_the_numbers.py render
@@ -47,6 +47,6 @@ commits:
 web-check:
 	cd web && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test
 
-# README demo and walkthrough video, from the Playwright scripts in web/demo/ (STANDARDS 4.15).
+# README demo and walkthrough video, from the Playwright scripts in web/demo/.
 demo:
 	bash scripts/demo.sh

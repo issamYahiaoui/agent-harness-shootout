@@ -1,4 +1,4 @@
-"""Generate the README's "By the numbers" table (STANDARDS 4.13). Never type a number by hand.
+"""Generate the README's "By the numbers" table. Never type a number by hand.
 
     uv run python scripts/by_the_numbers.py stats [--image-size-bytes N]   # size, tests, deps, build
     uv run python scripts/by_the_numbers.py bench                          # headline performance

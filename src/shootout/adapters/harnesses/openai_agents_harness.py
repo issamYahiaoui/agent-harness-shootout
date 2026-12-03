@@ -5,7 +5,7 @@ input items into the project's `ChatModel` port and back (ADR 0002). Tools are `
 built from the MCP tool specs. The SDK starts all tool calls of a turn concurrently, so each
 call waits its turn through a `TurnSequencer` and the trajectory keeps the model's order.
 
-Tracing to the OpenAI platform is disabled; telemetry goes through OpenTelemetry (4.7).
+Tracing to the OpenAI platform is disabled; telemetry goes through OpenTelemetry.
 """
 
 import json
