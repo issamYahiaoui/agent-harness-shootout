@@ -1,7 +1,7 @@
 /**
  * Drives the playground like a first-time visitor: the default example must show a passing
  * result without any input, a preset must start from the keyboard, and an edited input must run.
- * Then the same page on a phone-sized screen.
+ * Then the same page on a phone-sized screen, in both themes.
  *
  * Runs against any deployment: WEB_URL (default http://localhost:3000). CI runs it against a
  * local stack, and the deploy job runs it against the live site after each release.
@@ -58,17 +58,33 @@ async function editedInput(page: Page): Promise<void> {
   console.log("edited input: passed");
 }
 
-async function onAPhone(browser: Browser): Promise<void> {
-  const context = await browser.newContext({ ...devices["Pixel 7"], colorScheme: "dark" });
-  const page = await context.newPage();
-  await page.goto(`${WEB_URL}/`);
-  await finishedRun(page, FIRST_RESULT_MS);
+async function noHorizontalScroll(page: Page, theme: string): Promise<void> {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
-  assert.ok(overflow <= 0, `no horizontal scroll on a phone (overflow ${overflow}px)`);
+  assert.ok(overflow <= 0, `no horizontal scroll on a phone, ${theme} (overflow ${overflow}px)`);
+}
+
+const themeAttribute = (page: Page) =>
+  page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+
+/** Dark whatever the system says; the header button switches to light and it is remembered. */
+async function onAPhone(browser: Browser): Promise<void> {
+  const context = await browser.newContext({ ...devices["Pixel 7"], colorScheme: "light" });
+  const page = await context.newPage();
+  await page.goto(`${WEB_URL}/`);
+  await finishedRun(page, FIRST_RESULT_MS);
+  assert.equal(await themeAttribute(page), null, "dark by default on a light system");
+  await noHorizontalScroll(page, "dark");
+
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  assert.equal(await themeAttribute(page), "light");
+  await page.reload();
+  await finishedRun(page, FIRST_RESULT_MS);
+  assert.equal(await themeAttribute(page), "light", "the light theme is remembered");
+  await noHorizontalScroll(page, "light");
   await context.close();
-  console.log("phone, dark theme: result shown, no horizontal scroll");
+  console.log("phone: dark by default, light remembered, no horizontal scroll");
 }
 
 async function main(): Promise<void> {
