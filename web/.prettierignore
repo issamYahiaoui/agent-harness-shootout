@@ -8,3 +8,4 @@ next-env.d.ts
 cloudflare-env.d.ts
 styles/ink.css
 styles/fonts
+public/ink.js

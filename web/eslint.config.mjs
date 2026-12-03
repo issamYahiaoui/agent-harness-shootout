@@ -19,5 +19,7 @@ export default defineConfig([
     "demo/out/**",
     "next-env.d.ts",
     "cloudflare-env.d.ts",
+    // Vendored unchanged from the shared design system; see styles/README.md.
+    "public/ink.js",
   ]),
 ]);
