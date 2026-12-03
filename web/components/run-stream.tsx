@@ -44,7 +44,7 @@ export function RunStream({ runId, title, onFinished }: RunStreamProps) {
                 {state.phase === "connecting" ? "connecting" : "running"}
               </Badge>
             ) : state.phase === "failed" ? (
-              <Badge variant="destructive">stream error</Badge>
+              <span className="state fail">stream error</span>
             ) : (
               <PassBadge passed={state.passed} />
             )}
