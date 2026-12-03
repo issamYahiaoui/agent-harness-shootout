@@ -2,14 +2,13 @@
 wrapped around them when a collector is reachable."""
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
 from shootout.adapters.harnesses.registry import create_harness
 from shootout.adapters.models.openai_compatible import OpenAICompatibleModelSource, Pricing
 from shootout.adapters.models.scripted import ScriptedModelSource
 from shootout.adapters.telemetry.otel import (
-    Instruments,
     OtelRunObserver,
     Providers,
     TracedHarness,
@@ -26,6 +25,7 @@ from shootout.application.ports import (
     RunObserver,
     ToolEnvironment,
 )
+from shootout.domain.errors import UnknownModelError
 from shootout.settings import Settings
 from shootout.suite.scripts import SCRIPTS
 
@@ -34,10 +34,20 @@ log = logging.getLogger("shootout")
 
 @dataclass
 class Wiring:
-    harness_for: Callable[[str], AgentHarness]
+    models: Mapping[str, ModelSource]
+    """Every model a run may use, by kind: always `scripted`, plus the configured one."""
+    default_model: str
     tools: ToolEnvironment
     observer: RunObserver = field(default_factory=NoRunObserver)
     providers: Providers | None = None
+    decorate: Callable[[AgentHarness], AgentHarness] = lambda harness: harness
+
+    def harness_for(self, name: str, model: str | None = None) -> AgentHarness:
+        kind = model or self.default_model
+        source = self.models.get(kind)
+        if source is None:
+            raise UnknownModelError(kind, sorted(self.models))
+        return self.decorate(create_harness(name, source))
 
     def close(self) -> None:
         if self.providers is not None:
@@ -66,24 +76,25 @@ def model_source(settings: Settings) -> ModelSource:
 
 
 def wire(settings: Settings, models: ModelSource, fixture_base_url: str) -> Wiring:
+    """`models` is the configured model; the scripted fake is always available beside it, so a
+    public demo can pin a run to it and spend no tokens."""
+    available: dict[str, ModelSource] = {
+        "scripted": ScriptedModelSource(SCRIPTS, delay_s=settings.model_delay_s),
+        settings.model: models,
+    }
     tools: ToolEnvironment = McpToolEnvironment(fixture_base_url)
     endpoint = settings.otel_endpoint
     if not endpoint or not collector_reachable(endpoint):
         if endpoint:
             log.info("telemetry off: no collector at %s", endpoint)
-        return Wiring(lambda name: create_harness(name, models), tools)
+        return Wiring(available, settings.model, tools)
     providers, instruments = start_otlp(endpoint, "shootout", settings.git_commit)
     log.info("telemetry on: exporting OTLP to %s", endpoint)
-    return _traced(models, tools, providers, instruments)
-
-
-def _traced(
-    models: ModelSource, tools: ToolEnvironment, providers: Providers, instruments: Instruments
-) -> Wiring:
-    traced_models = TracedModelSource(models, instruments)
     return Wiring(
-        harness_for=lambda name: TracedHarness(create_harness(name, traced_models), instruments),
+        models={kind: TracedModelSource(source, instruments) for kind, source in available.items()},
+        default_model=settings.model,
         tools=TracedToolEnvironment(tools, instruments),
         observer=OtelRunObserver(instruments),
         providers=providers,
+        decorate=lambda harness: TracedHarness(harness, instruments),
     )

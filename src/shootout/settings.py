@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     monthly_token_budget: int | None = Field(default=None, ge=1)
     """Model tokens (input plus output) all runs may spend per calendar month, UTC. Unset: no
     budget. Past either quota, `POST /runs` answers 429."""
+    max_body_bytes: int = Field(default=4096, ge=256)
+    """Larger request bodies get 413. A run request is well under 200 bytes."""
     client_ip_header: str | None = None
     """Header carrying the client address behind a proxy, e.g. cf-connecting-ip on Cloudflare.
     Only set it when the proxy overwrites the header; unset, the socket peer is used."""

@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import datetime
-from typing import override
+from typing import Protocol, override
 
 from shootout.domain.messages import Message, ModelResponse, ToolSpec
 from shootout.domain.scoring import RunRecord, ScoredRun
@@ -75,6 +75,12 @@ class AgentHarness(ABC):
 
     @abstractmethod
     async def run(self, task: Task, tools: ToolBox, limits: Limits) -> RunResult: ...
+
+
+class HarnessFactory(Protocol):
+    """Builds a harness by name, on the configured model or on the one named by `model`."""
+
+    def __call__(self, name: str, model: str | None = None) -> AgentHarness: ...
 
 
 class RunRepository(ABC):
