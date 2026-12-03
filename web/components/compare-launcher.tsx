@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { api } from "@/lib/api";
+import { playgroundRun } from "@/lib/presets";
 import type { RunView, Task } from "@/lib/schemas";
 
 interface Started {
@@ -41,8 +42,8 @@ export function CompareLauncher({ harnesses, tasks }: { harnesses: string[]; tas
     startTransition(async () => {
       try {
         const [a, b] = await Promise.all([
-          api.startRun({ harness: harnessA, task_id: taskId }),
-          api.startRun({ harness: harnessB, task_id: taskId }),
+          api.startRun(playgroundRun(harnessA, taskId)),
+          api.startRun(playgroundRun(harnessB, taskId)),
         ]);
         setRuns({ a: { id: a.id, harness: a.harness }, b: { id: b.id, harness: b.harness } });
       } catch (cause) {

@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
-  { href: "/", label: "Run" },
+  { href: "/", label: "Playground" },
   { href: "/compare", label: "Compare" },
   { href: "/leaderboard", label: "Leaderboard" },
 ] as const;
@@ -20,8 +20,11 @@ export function Nav() {
   const pathname = usePathname();
   return (
     <header className="border-b">
-      <nav className="mx-auto flex h-12 max-w-6xl items-center gap-6 px-4" aria-label="Main">
-        <Link href="/" className="font-semibold tracking-tight">
+      <nav
+        className="mx-auto flex h-12 max-w-6xl items-center gap-4 px-4 sm:gap-6"
+        aria-label="Main"
+      >
+        <Link href="/" className="font-semibold tracking-tight whitespace-nowrap">
           🤺 Shootout
         </Link>
         <ul className="flex items-center gap-1 text-sm">

@@ -1,42 +1,81 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { RunStream } from "@/components/run-stream";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { api } from "@/lib/api";
+import { availablePresets, playgroundRun, startErrorMessage, type Preset } from "@/lib/presets";
 import type { Task } from "@/lib/schemas";
 
-/** Pick a harness and a task, start the run, then watch it stream. */
+/** Pick a preset, or a harness and a task, start the run, then watch it stream. The first
+ * preset starts as soon as the page opens, so a visitor sees a result without doing anything. */
 export function RunLauncher({ harnesses, tasks }: { harnesses: string[]; tasks: Task[] }) {
-  const [harness, setHarness] = useState(harnesses[0] ?? "");
-  const [taskId, setTaskId] = useState(tasks[0]?.id ?? "");
+  const presets = availablePresets(
+    harnesses,
+    tasks.map((t) => t.id),
+  );
+  const first = presets[0];
+  const [harness, setHarness] = useState(first?.harness ?? harnesses[0] ?? "");
+  const [taskId, setTaskId] = useState(first?.taskId ?? tasks[0]?.id ?? "");
   const [runId, setRunId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [starting, startTransition] = useTransition();
+  const autoStarted = useRef(false);
   const task = tasks.find((candidate) => candidate.id === taskId);
 
-  function start() {
-    setError(null);
+  function start(runHarness: string, runTaskId: string) {
     startTransition(async () => {
+      setError(null);
       try {
-        const run = await api.startRun({ harness, task_id: taskId });
+        const run = await api.startRun(playgroundRun(runHarness, runTaskId));
         setRunId(run.id);
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : String(cause));
+        setError(startErrorMessage(cause));
       }
     });
   }
 
+  function choose(preset: Preset) {
+    setHarness(preset.harness);
+    setTaskId(preset.taskId);
+    start(preset.harness, preset.taskId);
+  }
+
+  useEffect(() => {
+    if (autoStarted.current || !first) return;
+    autoStarted.current = true;
+    start(first.harness, first.taskId);
+  }, [first]);
+
+  const activePreset = presets.find((p) => p.harness === harness && p.taskId === taskId);
   return (
     <div className="space-y-4">
+      {presets.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Examples">
+          <span className="text-sm text-muted-foreground">Examples</span>
+          {presets.map((preset) => (
+            <Button
+              key={preset.label}
+              type="button"
+              size="sm"
+              variant={preset === activePreset ? "secondary" : "outline"}
+              aria-pressed={preset === activePreset}
+              disabled={starting}
+              onClick={() => choose(preset)}
+            >
+              {preset.label}
+            </Button>
+          ))}
+        </div>
+      )}
       <form
         className="grid gap-3 sm:grid-cols-[12rem_1fr_auto] sm:items-end"
         onSubmit={(event) => {
           event.preventDefault();
-          start();
+          start(harness, taskId);
         }}
       >
         <div className="space-y-1.5">
