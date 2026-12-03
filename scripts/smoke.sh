@@ -11,8 +11,13 @@ retry() { for _ in $(seq 1 30); do if "$@"; then return 0; fi; sleep 5; done; re
 echo "API health"
 retry curl -fsS "$api/health" | grep -q '"ok"'
 echo "API runs a task end to end"
-run_id=$(curl -fsS -X POST "$api/runs" -H 'content-type: application/json' \
-  -d '{"harness":"baseline","task_id":"calc-arithmetic","model":"scripted"}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+# Retried: right after a deploy the previous container can still answer, and reject the new request.
+start_run() {
+  run_id=$(curl -fsS -X POST "$api/runs" -H 'content-type: application/json' \
+    -d '{"harness":"baseline","task_id":"calc-arithmetic","model":"scripted"}' |
+    python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])' 2>/dev/null)
+}
+retry start_run
 for _ in $(seq 1 30); do
   status=$(curl -fsS "$api/runs/$run_id" | python3 -c 'import json,sys; r=json.load(sys.stdin); print(r["status"], r["passed"])')
   [ "$status" = "finished True" ] && break
