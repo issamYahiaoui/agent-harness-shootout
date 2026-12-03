@@ -203,8 +203,10 @@ There is no analytics and nothing asks for a key.
 `make playground-e2e` starts the API and the UI locally and drives the page with Playwright
 (`web/e2e/playground.ts`): the default example must show a passing result within ten seconds,
 a preset must start from the keyboard, an edited input must run, and the page must fit a phone
-screen in both themes, opening dark and remembering a switch to light. CI runs it on every
-pull request, and the deploy job runs the same script against the live site after each release.
+screen in both themes, opening dark and remembering a switch to light. It then measures
+alignment and spacing on every page at 375, 768 and 1440 px in both themes
+(`web/e2e/layout.ts`). CI runs both on every pull request, and the deploy job runs them against
+the live site after each release.
 
 ### Regenerating the leaderboard
 
