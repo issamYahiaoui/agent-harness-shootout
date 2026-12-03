@@ -3,55 +3,31 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { THEME_STORAGE_KEY, applyTheme, otherTheme, parseTheme } from "@/lib/theme";
+import { THEME_INIT_SCRIPT, THEME_STORAGE_KEY } from "@/lib/theme";
 
-class MemoryStorage implements Pick<Storage, "getItem" | "setItem"> {
-  readonly items = new Map<string, string>();
-  getItem(key: string): string | null {
-    return this.items.get(key) ?? null;
-  }
-  setItem(key: string, value: string): void {
-    this.items.set(key, value);
-  }
-}
-
-function fakeRoot(): HTMLElement {
-  return { dataset: {} } as unknown as HTMLElement;
+/** Run the <head> script against a stand-in document and storage. */
+function runInitScript(stored: string | null | Error): Record<string, string> {
+  const dataset: Record<string, string> = {};
+  const localStorage = {
+    getItem: (key: string) => {
+      if (stored instanceof Error) throw stored;
+      return key === THEME_STORAGE_KEY ? stored : null;
+    },
+  };
+  const document = { documentElement: { dataset } };
+  new Function("localStorage", "document", THEME_INIT_SCRIPT)(localStorage, document);
+  return dataset;
 }
 
 describe("theme", () => {
-  it("defaults to dark for anything but an explicit light", () => {
-    expect(parseTheme(undefined)).toBe("dark");
-    expect(parseTheme(null)).toBe("dark");
-    expect(parseTheme("system")).toBe("dark");
-    expect(parseTheme("light")).toBe("light");
+  it("is dark unless light was chosen before", () => {
+    expect(runInitScript(null).theme).toBeUndefined();
+    expect(runInitScript("dark").theme).toBeUndefined();
+    expect(runInitScript("light").theme).toBe("light");
   });
 
-  it("flips between the two themes", () => {
-    expect(otherTheme("dark")).toBe("light");
-    expect(otherTheme("light")).toBe("dark");
-  });
-
-  it("sets data-theme for light, removes it for dark, and remembers the choice", () => {
-    const root = fakeRoot();
-    const storage = new MemoryStorage();
-    applyTheme(root, "light", storage as unknown as Storage);
-    expect(root.dataset.theme).toBe("light");
-    expect(storage.getItem(THEME_STORAGE_KEY)).toBe("light");
-    applyTheme(root, "dark", storage as unknown as Storage);
-    expect(root.dataset.theme).toBeUndefined();
-    expect(storage.getItem(THEME_STORAGE_KEY)).toBe("dark");
-  });
-
-  it("still switches when storage throws", () => {
-    const root = fakeRoot();
-    const storage = {
-      setItem: () => {
-        throw new Error("blocked");
-      },
-    } as unknown as Storage;
-    expect(() => applyTheme(root, "light", storage)).not.toThrow();
-    expect(root.dataset.theme).toBe("light");
+  it("stays dark when storage is blocked", () => {
+    expect(runInitScript(new Error("blocked")).theme).toBeUndefined();
   });
 });
 
@@ -68,6 +44,13 @@ describe("stylesheets", () => {
         const [r, g, b] = [1, 3, 5].map((i) => hex.slice(i, i + 2).toLowerCase());
         expect(r === g && g === b, `${path} ${hex}`).toBe(true);
       }
+    }
+  });
+
+  it("take gaps only from the spacing scale", () => {
+    const css = read("../app/globals.css");
+    for (const [, size] of css.matchAll(/--space-(\d+)/g)) {
+      expect([4, 8, 12, 16, 24, 32, 40, 60, 88]).toContain(Number(size));
     }
   });
 });

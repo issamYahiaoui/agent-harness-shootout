@@ -1,38 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 
-import { applyTheme, otherTheme, parseTheme, type Theme } from "@/lib/theme";
+import { loadedInk } from "@/lib/ink";
 
-function storage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
+/** Buttons already handed to the script; development mounts effects twice. */
+const wired = new WeakSet<HTMLButtonElement>();
 
+/** The theme switch: an icon, a sun in dark and a moon in light, wired by the design system. */
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>("dark");
+  const button = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    // Read what the head script applied; the server always renders the dark default.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncing from the DOM once
-    setTheme(parseTheme(document.documentElement.dataset.theme));
+    const node = button.current;
+    const ink = loadedInk();
+    if (!node || !ink || wired.has(node)) return;
+    wired.add(node);
+    ink.theme(node);
   }, []);
 
-  const next = otherTheme(theme);
   return (
     <button
+      ref={button}
       type="button"
-      className="theme whitespace-nowrap max-sm:px-2.5"
-      aria-label={`Switch to ${next} theme`}
-      onClick={() => {
-        applyTheme(document.documentElement, next, storage());
-        setTheme(next);
-      }}
-    >
-      {next === "light" ? "Light" : "Dark"}
-    </button>
+      className="theme"
+      aria-label="Light theme"
+      title="Light theme"
+    />
   );
 }

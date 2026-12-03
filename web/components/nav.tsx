@@ -8,9 +8,6 @@ import { ThemeToggle } from "@/components/theme-toggle";
 const REPO_URL = "https://github.com/issamYahiaoui/agent-harness-shootout";
 const ALL_PROJECTS_URL = "https://agent-stack.mr-issam-yahiaoui.workers.dev";
 
-/** Keeps the brand, both links and the theme button on one line at 375px. */
-const COMPACT = "whitespace-nowrap max-sm:px-2.5";
-
 const LINKS = [
   { href: "/", label: "Playground" },
   { href: "/compare", label: "Compare" },
@@ -31,17 +28,17 @@ export function Nav() {
           Shootout
         </Link>
         <nav aria-label="Project">
-          <a href={REPO_URL} data-keep className={COMPACT}>
-            GitHub
-          </a>
-          <a href={ALL_PROJECTS_URL} data-keep className={COMPACT}>
+          <a href={ALL_PROJECTS_URL} data-keep>
             All projects
+          </a>
+          <a href={REPO_URL} data-keep>
+            GitHub
           </a>
         </nav>
         <ThemeToggle />
       </div>
       {/* Section links get a row of their own so they stay visible on a phone. */}
-      <div className="wrap min-h-0 overflow-x-auto pb-2">
+      <div className="wrap sections">
         <nav aria-label="Main">
           {LINKS.map(({ href, label }) => (
             <Link
