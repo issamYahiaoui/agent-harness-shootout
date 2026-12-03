@@ -12,7 +12,7 @@ echo "API health"
 retry curl -fsS "$api/health" | grep -q '"ok"'
 echo "API runs a task end to end"
 run_id=$(curl -fsS -X POST "$api/runs" -H 'content-type: application/json' \
-  -d '{"harness":"baseline","task_id":"calc-arithmetic"}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+  -d '{"harness":"baseline","task_id":"calc-arithmetic","model":"scripted"}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
 for _ in $(seq 1 30); do
   status=$(curl -fsS "$api/runs/$run_id" | python3 -c 'import json,sys; r=json.load(sys.stdin); print(r["status"], r["passed"])')
   [ "$status" = "finished True" ] && break
@@ -36,4 +36,10 @@ for page in / /compare /leaderboard; do
   retry curl -fsS "$web$page" -o /dev/null
 done
 curl -fsS "$web/" | grep -q "Shootout"
+echo "Web UI home page is the playground"
+curl -fsS "$web/" | grep -q "Playground"
+echo "API rejects an oversized body"
+big=$(python3 -c 'print("{\"harness\":\"" + "a" * 8000 + "\"}")')
+code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$api/runs" -H 'content-type: application/json' -d "$big")
+[ "$code" = "413" ] || { echo "expected 413 for an oversized body, got $code"; exit 1; }
 echo "smoke test passed"

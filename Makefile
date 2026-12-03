@@ -1,4 +1,4 @@
-.PHONY: dev test lint typecheck format run serve docker stats bench numbers numbers-check commits web-check demo
+.PHONY: dev test lint typecheck format run serve docker stats bench numbers numbers-check commits web-check demo playground-e2e
 
 dev:
 	uv sync
@@ -50,3 +50,7 @@ web-check:
 # README demo and walkthrough video, from the Playwright scripts in web/demo/.
 demo:
 	bash scripts/demo.sh
+
+# Drive the playground in a browser against a local API and web UI (web/e2e/playground.ts).
+playground-e2e:
+	bash scripts/playground-e2e.sh
