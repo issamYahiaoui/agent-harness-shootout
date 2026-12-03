@@ -1,62 +1,45 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+/* The shared black and white stylesheet, vendored unchanged (see styles/README.md).
+   It sits in the base layer so Tailwind utilities still win over its element rules. */
+@import "../styles/ink.css" layer(base);
 
-/* shadcn/ui tokens (new-york, neutral). One accent: --primary. Dark follows prefers-color-scheme. */
+/* Dark by default; <html data-theme="light"> switches. Tailwind's dark: variant follows the
+   attribute, not the system preference. */
+@custom-variant dark (&:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *));
+
+/* shadcn/ui tokens mapped onto the stylesheet's tokens: black, white and neutral grey only.
+   A state is told apart by a shape and a word (.state.ok, .warn, .fail), never by a colour,
+   so destructive is plain ink. */
 :root {
-  --radius: 0.5rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.5 0.17 255);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.47 0 0);
-  --accent: oklch(0.96 0.02 255);
-  --accent-foreground: oklch(0.3 0.1 255);
-  --destructive: oklch(0.577 0.245 27.325);
-  --success: oklch(0.52 0.13 150);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.6 0.15 255);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: oklch(0.16 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.2 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.2 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.7 0.14 255);
-    --primary-foreground: oklch(0.16 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.25 0 0);
-    --muted-foreground: oklch(0.72 0 0);
-    --accent: oklch(0.28 0.05 255);
-    --accent-foreground: oklch(0.9 0.05 255);
-    --destructive: oklch(0.704 0.191 22.216);
-    --success: oklch(0.75 0.15 150);
-    --border: oklch(1 0 0 / 12%);
-    --input: oklch(1 0 0 / 18%);
-    --ring: oklch(0.6 0.12 255);
-  }
+  --background: var(--page);
+  --foreground: var(--ink);
+  --card: var(--fill);
+  --card-foreground: var(--ink);
+  --popover: var(--fill);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--on-ink);
+  --secondary: var(--fill-2);
+  --secondary-foreground: var(--ink);
+  --muted: var(--fill-2);
+  --muted-foreground: var(--ink-secondary);
+  --accent: var(--fill-2);
+  --accent-foreground: var(--ink);
+  --destructive: var(--ink);
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--ink);
 }
 
 @theme inline {
-  --font-sans:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --radius-sm: 8px;
+  --radius-md: var(--radius-input);
+  --radius-lg: var(--radius-tile);
+  --radius-xl: var(--radius-card);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -72,7 +55,6 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
-  --color-success: var(--success);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -82,10 +64,8 @@
   * {
     @apply border-border outline-ring/50;
   }
-  html {
-    color-scheme: light dark;
-  }
-  body {
-    @apply bg-background text-foreground antialiased;
+  /* Preset chips are controls: their border needs 3:1 against the page in both themes. */
+  .chip:not([aria-pressed="true"]) {
+    border-color: var(--line-strong);
   }
 }

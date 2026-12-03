@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { cn } from "@/lib/utils";
+import { ThemeToggle } from "@/components/theme-toggle";
+
+const REPO_URL = "https://github.com/issamYahiaoui/agent-harness-shootout";
+const ALL_PROJECTS_URL = "https://agent-stack.mr-issam-yahiaoui.workers.dev";
+
+/** Keeps the brand, both links and the theme button on one line at 375px. */
+const COMPACT = "whitespace-nowrap max-sm:px-2.5";
 
 const LINKS = [
   { href: "/", label: "Playground" },
@@ -19,35 +25,36 @@ function isActive(pathname: string, href: string): boolean {
 export function Nav() {
   const pathname = usePathname();
   return (
-    <header className="border-b">
-      <nav
-        className="mx-auto flex h-12 max-w-6xl items-center gap-4 px-4 sm:gap-6"
-        aria-label="Main"
-      >
-        <Link href="/" className="font-semibold tracking-tight whitespace-nowrap">
-          <span aria-hidden="true">🤺</span>
-          <span className="sr-only sm:not-sr-only sm:ml-1.5">Shootout</span>
+    <header className="top">
+      <div className="wrap">
+        <Link href="/" className="brand">
+          Shootout
         </Link>
-        <ul className="flex min-w-0 items-center gap-1 overflow-x-auto text-sm">
-          {LINKS.map(({ href, label }) => {
-            const active = isActive(pathname, href);
-            return (
-              <li key={href}>
-                <Link
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "rounded-md px-2.5 py-1.5 whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground",
-                    active && "bg-accent font-medium text-accent-foreground",
-                  )}
-                >
-                  {label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+        <nav aria-label="Project">
+          <a href={REPO_URL} data-keep className={COMPACT}>
+            GitHub
+          </a>
+          <a href={ALL_PROJECTS_URL} data-keep className={COMPACT}>
+            All projects
+          </a>
+        </nav>
+        <ThemeToggle />
+      </div>
+      {/* Section links get a row of their own so they stay visible on a phone. */}
+      <div className="wrap min-h-0 overflow-x-auto pb-2">
+        <nav aria-label="Main">
+          {LINKS.map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              data-keep
+              aria-current={isActive(pathname, href) ? "page" : undefined}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+      </div>
     </header>
   );
 }
