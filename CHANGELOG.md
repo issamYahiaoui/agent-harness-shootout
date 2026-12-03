@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.4.2...v0.5.0) (2026-12-03)
+
+### Features
+
+* **web:** black and white stylesheet, dark by default with a remembered light switch ([b4bf34f](https://github.com/issamYahiaoui/agent-harness-shootout/commit/b4bf34ff0661e3f64bf71eab1b98c6ecd9782b58))
+* **web:** restyle every page without hue: pill controls, hairline borders, states as shapes ([0634ace](https://github.com/issamYahiaoui/agent-harness-shootout/commit/0634ace1592f3b810543d086f42f863faf560a96))
+
+### Bug Fixes
+
+* **demo:** wait for the run the script started, not the auto-started example ([d0606ea](https://github.com/issamYahiaoui/agent-harness-shootout/commit/d0606eaa3f4cacb230bb1db4d5fee7cb66f62ec4))
+
 ## [0.4.2](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.4.1...v0.4.2) (2026-12-03)
 
 ### Bug Fixes
