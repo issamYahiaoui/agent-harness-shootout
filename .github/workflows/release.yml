@@ -189,6 +189,14 @@ jobs:
             echo "::notice title=Persistence not checked::SHOOTOUT_DATABASE_URL is not set, so runs live in SQLite inside the container and reset when it stops."
           fi
           bash scripts/smoke.sh "$API_URL" "$WEB_URL"
+      - name: Smoke test the live playground in a browser
+        if: steps.secrets.outputs.skip != 'true'
+        working-directory: web
+        env:
+          WEB_URL: ${{ steps.web.outputs.url }}
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm playground:e2e
       - name: Report a failed smoke test on the release
         if: failure() && steps.secrets.outputs.skip != 'true'
         run: |

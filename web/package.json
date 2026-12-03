@@ -17,6 +17,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "demo": "tsx demo/record.ts",
+    "playground:e2e": "tsx e2e/playground.ts",
     "demo:walkthrough": "tsx demo/walkthrough.ts",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"

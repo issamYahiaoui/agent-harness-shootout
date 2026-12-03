@@ -25,6 +25,12 @@ class UnknownHarnessError(ShootoutError):
         self.name = name
 
 
+class UnknownModelError(ShootoutError):
+    def __init__(self, name: str, known: list[str]) -> None:
+        super().__init__(f"model not available: {name} (available: {', '.join(known)})")
+        self.name = name
+
+
 class ScriptExhaustedError(ShootoutError):
     """A scripted fake model was asked for more turns than its script holds."""
 

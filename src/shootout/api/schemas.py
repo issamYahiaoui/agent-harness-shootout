@@ -17,6 +17,11 @@ class StartRun(BaseModel):
     task_id: str = Field(min_length=1, max_length=64, examples=["search-calc-capacity"])
     max_turns: int | None = Field(default=None, ge=1, le=50)
     timeout_s: float | None = Field(default=None, gt=0, le=600)
+    model: Literal["scripted", "openai-compatible"] | None = Field(
+        default=None,
+        description="Run on this model instead of the configured one. `scripted` is always "
+        "available and spends no tokens; `openai-compatible` only when the server has one.",
+    )
 
 
 class RunView(BaseModel):

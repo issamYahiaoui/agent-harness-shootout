@@ -1,29 +1,29 @@
 {
   "python_source": {
-    "Python": 3346,
+    "Python": 3418,
     "JSON": 6,
     "Markdown": 20,
     "Mako": 20
   },
   "python_tests": {
-    "Python": 1508,
+    "Python": 1549,
     "JSON": 40
   },
   "web_source": {
-    "TypeScript": 1416,
+    "TypeScript": 1496,
     "CSS": 86
   },
   "baseline_loop_lines": 85,
   "python_runtime_dependencies": 19,
   "web_runtime_dependencies": 9,
-  "tests": 175,
+  "tests": 178,
   "test_run": {
-    "passed": 175,
-    "coverage_percent": 96.7,
-    "wall_s": 72.1
+    "passed": 178,
+    "coverage_percent": 96.8,
+    "wall_s": 84.7
   },
   "image_size_bytes": 305317926,
-  "commit": "bfb5b9b",
-  "date": "2026-12-02",
-  "machine": "Linux x86_64, 2 CPU, Python 3.12.16"
+  "commit": "9d5543d",
+  "date": "2026-12-03",
+  "machine": "Linux x86_64, 4 CPU, Python 3.12.3"
 }

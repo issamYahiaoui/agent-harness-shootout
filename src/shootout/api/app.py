@@ -17,6 +17,7 @@ from shootout.adapters.persistence.repository import SqlRunRepository
 from shootout.adapters.persistence.usage_ledger import SqlUsageLedger
 from shootout.adapters.tools.fixture_http import serve_fixtures
 from shootout.adapters.tools.mcp_toolbox import FIXTURES
+from shootout.api.body_limit import BodySizeLimit
 from shootout.api.schemas import RunView, StandingView, StartRun, TaskView
 from shootout.application.events import RunEvents
 from shootout.application.ports import ModelSource
@@ -61,6 +62,7 @@ def create_app(settings: Settings | None = None, models: ModelSource | None = No
         allow_methods=["GET", "POST"],
         allow_headers=["content-type"],
     )
+    app.add_middleware(BodySizeLimit, max_bytes=settings.max_body_bytes)
     default_limits = Limits(max_turns=settings.max_turns, timeout_s=settings.timeout_s)
     instance = uuid.uuid4().hex
     """Differs per process, so a smoke test can tell that a restart really happened."""
@@ -95,7 +97,8 @@ def create_app(settings: Settings | None = None, models: ModelSource | None = No
             timeout_s=body.timeout_s or default_limits.timeout_s,
         )
         client = _client_address(request, settings.client_ip_header)
-        return RunView.of(await service.start(body.harness, body.task_id, limits, client))
+        run = await service.start(body.harness, body.task_id, limits, client, body.model)
+        return RunView.of(run)
 
     @app.get("/runs/{run_id}")
     async def get_run(record: Record) -> RunView:

@@ -10,6 +10,7 @@ from typing import Any, override
 from shootout.application.events import EventKind, RunEvent, RunEvents
 from shootout.application.ports import (
     AgentHarness,
+    HarnessFactory,
     NoRunObserver,
     RunObserver,
     RunRepository,
@@ -60,7 +61,7 @@ class ObservedToolBox(ToolBox):
 class RunService:
     def __init__(
         self,
-        harness_for: Callable[[str], AgentHarness],
+        harness_for: HarnessFactory,
         task_for: Callable[[str], Task],
         tools: ToolEnvironment,
         runs: RunRepository,
@@ -80,11 +81,17 @@ class RunService:
         self._background: set[asyncio.Task[None]] = set()
 
     async def start(
-        self, harness_name: str, task_id: str, limits: Limits, client: str = "local"
+        self,
+        harness_name: str,
+        task_id: str,
+        limits: Limits,
+        client: str = "local",
+        model: str | None = None,
     ) -> RunRecord:
-        """Raises `UnknownHarnessError` or `UnknownTaskError`, then `RateLimitedError` or
-        `BudgetExhaustedError` from the quotas, before anything is stored."""
-        harness = self._harness_for(harness_name)
+        """Raises `UnknownHarnessError`, `UnknownModelError` or `UnknownTaskError`, then
+        `RateLimitedError` or `BudgetExhaustedError` from the quotas, before anything is stored.
+        `model` picks a model other than the configured one, e.g. `scripted`."""
+        harness = self._harness_for(harness_name, model)
         task = self._task_for(task_id)
         if self._quota is not None:
             await self._quota.admit(client)

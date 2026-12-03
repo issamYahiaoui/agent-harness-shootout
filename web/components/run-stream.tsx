@@ -28,7 +28,7 @@ export function RunStream({ runId, title, onFinished }: RunStreamProps) {
 
   const live = state.phase === "connecting" || state.phase === "streaming";
   return (
-    <Card data-testid="run-stream" data-phase={state.phase}>
+    <Card data-testid="run-stream" data-phase={state.phase} data-run-id={runId}>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2 text-base">
           <span className="font-mono">{title ?? state.harness ?? "run"}</span>

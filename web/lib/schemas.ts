@@ -86,6 +86,7 @@ export const StartRunSchema = z.strictObject({
   task_id: z.string().min(1).max(64),
   max_turns: z.int().min(1).max(50).optional(),
   timeout_s: z.number().gt(0).max(600).optional(),
+  model: z.enum(["scripted", "openai-compatible"]).optional(),
 });
 
 /** FastAPI errors: a string from our handlers, a list of issues from request validation. */
