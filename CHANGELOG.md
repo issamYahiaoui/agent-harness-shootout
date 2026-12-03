@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.1](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.4.0...v0.4.1) (2026-12-03)
+
+### Bug Fixes
+
+* **deploy:** retry the smoke test's first run while the container is replaced ([566b432](https://github.com/issamYahiaoui/agent-harness-shootout/commit/566b4329feae46241634d913e5135df6b077d103))
+
 ## [0.4.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.3.0...v0.4.0) (2026-12-03)
 
 ### Features
