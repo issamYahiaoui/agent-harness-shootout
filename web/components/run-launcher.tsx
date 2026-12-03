@@ -3,9 +3,6 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { RunStream } from "@/components/run-stream";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { api } from "@/lib/api";
 import { availablePresets, playgroundRun, startErrorMessage, type Preset } from "@/lib/presets";
 import type { Task } from "@/lib/schemas";
@@ -52,10 +49,10 @@ export function RunLauncher({ harnesses, tasks }: { harnesses: string[]; tasks: 
 
   const activePreset = presets.find((p) => p.harness === harness && p.taskId === taskId);
   return (
-    <div className="space-y-4">
+    <div className="grid gap-6">
       {presets.length > 0 && (
         <div className="chips items-center" role="group" aria-label="Examples">
-          <span className="mr-1 text-sm text-muted-foreground">Examples</span>
+          <span className="label me-1">Examples</span>
           {presets.map((preset) => (
             <button
               key={preset.label}
@@ -70,40 +67,28 @@ export function RunLauncher({ harnesses, tasks }: { harnesses: string[]; tasks: 
           ))}
         </div>
       )}
-      <form
-        className="grid gap-3 sm:grid-cols-[12rem_1fr_auto] sm:items-end"
-        onSubmit={(event) => {
-          event.preventDefault();
-          start(harness, taskId);
-        }}
-      >
-        <div className="space-y-1.5">
-          <Label htmlFor="harness">Harness</Label>
-          <NativeSelect id="harness" value={harness} onChange={(e) => setHarness(e.target.value)}>
-            {harnesses.map((name) => (
-              <NativeSelectOption key={name} value={name}>
-                {name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="task">Task</Label>
-          <NativeSelect id="task" value={taskId} onChange={(e) => setTaskId(e.target.value)}>
-            {tasks.map((t) => (
-              <NativeSelectOption key={t.id} value={t.id}>
-                {t.id}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </div>
-        <Button type="submit" disabled={starting || !harness || !taskId}>
-          {starting ? "Starting…" : "Start run"}
-        </Button>
-      </form>
-      {task && <TaskDetails task={task} />}
+      <div className="stack">
+        <form
+          className="controls sm:grid-cols-[12rem_minmax(0,1fr)_auto]"
+          onSubmit={(event) => {
+            event.preventDefault();
+            start(harness, taskId);
+          }}
+        >
+          <Choice id="harness" label="Harness" value={harness} onChange={setHarness}>
+            {harnesses}
+          </Choice>
+          <Choice id="task" label="Task" value={taskId} onChange={setTaskId}>
+            {tasks.map((t) => t.id)}
+          </Choice>
+          <button className="btn" type="submit" disabled={starting || !harness || !taskId}>
+            {starting ? "Starting…" : "Start run"}
+          </button>
+        </form>
+        {task && <TaskDetails task={task} />}
+      </div>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="out error">
           {error}
         </p>
       )}
@@ -112,13 +97,41 @@ export function RunLauncher({ harnesses, tasks }: { harnesses: string[]; tasks: 
   );
 }
 
+/** A labelled select over plain string options. */
+export function Choice({
+  id,
+  label,
+  value,
+  onChange,
+  children,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: string[];
+}) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} className="select" value={value} onChange={(e) => onChange(e.target.value)}>
+        {children.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 export function TaskDetails({ task }: { task: Task }) {
   return (
-    <div className="rounded-md border px-3 py-2 text-sm">
-      <p>{task.prompt}</p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        checker <span className="font-mono">{task.checker}</span> · expected tools{" "}
-        <span className="font-mono">{task.expected_tools.join(", ") || "none"}</span>
+    <div className="note grid gap-1">
+      <p className="text-foreground">{task.prompt}</p>
+      <p className="meta">
+        checker <code>{task.checker}</code> · expected tools{" "}
+        <code>{task.expected_tools.join(", ") || "none"}</code>
       </p>
     </div>
   );

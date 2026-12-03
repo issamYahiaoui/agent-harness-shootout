@@ -35,6 +35,12 @@ async function defaultExample(page: Page): Promise<void> {
   await finishedRun(page, FIRST_RESULT_MS);
   console.log(`default example: result after ${Date.now() - opened} ms`);
   await expectPassed(page, "baseline", "calc-arithmetic");
+  const tree = page.getByTestId("step-list").getByRole("group", { name: "JSON" }).first();
+  assert.match(
+    await tree.innerText(),
+    /expression/,
+    "each tool call shows its arguments as a tree",
+  );
 }
 
 async function presetByKeyboard(page: Page): Promise<void> {
@@ -77,8 +83,12 @@ async function onAPhone(browser: Browser): Promise<void> {
   assert.equal(await themeAttribute(page), null, "dark by default on a light system");
   await noHorizontalScroll(page, "dark");
 
-  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  const theme = page.getByRole("button", { name: "Light theme" });
+  assert.equal(await theme.innerText(), "", "the theme switch is an icon, not a word");
+  assert.equal(await theme.getAttribute("aria-pressed"), "false");
+  await theme.click();
   assert.equal(await themeAttribute(page), "light");
+  assert.equal(await theme.getAttribute("aria-pressed"), "true");
   await page.reload();
   await finishedRun(page, FIRST_RESULT_MS);
   assert.equal(await themeAttribute(page), "light", "the light theme is remembered");

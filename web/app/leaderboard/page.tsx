@@ -2,15 +2,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 
 import { ApiUnavailable } from "@/components/api-unavailable";
+import { DataTable } from "@/components/blocks/data-table";
 import { PageHeader } from "@/components/page-header";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { api } from "@/lib/api";
 import { formatCount, formatMs, formatPercent } from "@/lib/format";
 import type { Standing } from "@/lib/schemas";
@@ -18,7 +11,17 @@ import { settle } from "@/lib/settle";
 
 export const metadata: Metadata = { title: "Leaderboard" };
 
-const NUMERIC = "text-right tabular-nums";
+const COLUMNS = [
+  { label: "harness" },
+  { label: "runs", numeric: true },
+  { label: "passed", numeric: true },
+  { label: "pass rate", numeric: true },
+  { label: "p50", numeric: true },
+  { label: "p95", numeric: true },
+  { label: "tokens in (mean)", numeric: true },
+  { label: "tokens out (mean)", numeric: true },
+  { label: "steps (mean)", numeric: true },
+];
 
 export default async function LeaderboardPage() {
   await connection();
@@ -39,53 +42,30 @@ export default async function LeaderboardPage() {
 
 function Standings({ standings }: { standings: Standing[] }) {
   if (standings.length === 0) {
-    return <p className="text-sm text-muted-foreground">No finished runs yet.</p>;
+    return <p className="muted">No finished runs yet.</p>;
   }
+  const rows = standings.map((s) => ({
+    key: s.harness,
+    cells: [
+      { text: s.harness },
+      { text: formatCount(s.runs) },
+      { text: formatCount(s.passed) },
+      { text: formatPercent(s.pass_rate) },
+      // Sort by milliseconds: "950 ms" and "1.20 s" do not compare as shown.
+      { text: formatMs(s.p50_ms), sortValue: String(s.p50_ms ?? "") },
+      { text: formatMs(s.p95_ms), sortValue: String(s.p95_ms ?? "") },
+      { text: formatCount(s.mean_input_tokens, 1) },
+      { text: formatCount(s.mean_output_tokens, 1) },
+      { text: formatCount(s.mean_steps, 2) },
+    ],
+  }));
   return (
-    <div className="rounded-md border" data-testid="leaderboard">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>harness</TableHead>
-            <TableHead className="text-right">runs</TableHead>
-            <TableHead className="text-right">passed</TableHead>
-            <TableHead className="text-right">pass rate</TableHead>
-            <TableHead className="text-right">p50</TableHead>
-            <TableHead className="text-right">p95</TableHead>
-            <TableHead className="text-right">tokens in (mean)</TableHead>
-            <TableHead className="text-right">tokens out (mean)</TableHead>
-            <TableHead className="text-right">steps (mean)</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {standings.map((s) => (
-            <TableRow key={s.harness}>
-              <TableCell className="font-mono font-medium">{s.harness}</TableCell>
-              <TableCell className={NUMERIC}>{formatCount(s.runs)}</TableCell>
-              <TableCell className={NUMERIC}>{formatCount(s.passed)}</TableCell>
-              <TableCell className={NUMERIC}>
-                <PassRate rate={s.pass_rate} />
-              </TableCell>
-              <TableCell className={NUMERIC}>{formatMs(s.p50_ms)}</TableCell>
-              <TableCell className={NUMERIC}>{formatMs(s.p95_ms)}</TableCell>
-              <TableCell className={NUMERIC}>{formatCount(s.mean_input_tokens, 1)}</TableCell>
-              <TableCell className={NUMERIC}>{formatCount(s.mean_output_tokens, 1)}</TableCell>
-              <TableCell className={NUMERIC}>{formatCount(s.mean_steps, 2)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  );
-}
-
-function PassRate({ rate }: { rate: number }) {
-  return (
-    <span className="inline-flex items-center justify-end gap-2">
-      <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-muted sm:inline-block">
-        <span className="block h-full bg-primary" style={{ width: `${rate * 100}%` }} />
-      </span>
-      {formatPercent(rate)}
-    </span>
+    <DataTable
+      title="Standings by harness"
+      testId="leaderboard"
+      columns={COLUMNS}
+      rows={rows}
+      filter="Filter harnesses"
+    />
   );
 }
