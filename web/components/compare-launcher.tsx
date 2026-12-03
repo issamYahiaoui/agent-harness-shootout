@@ -3,11 +3,8 @@
 import { useCallback, useState, useTransition } from "react";
 
 import { CompareSummary } from "@/components/compare-summary";
-import { TaskDetails } from "@/components/run-launcher";
+import { Choice, TaskDetails } from "@/components/run-launcher";
 import { RunStream } from "@/components/run-stream";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { api } from "@/lib/api";
 import { playgroundRun } from "@/lib/presets";
 import type { RunView, Task } from "@/lib/schemas";
@@ -53,51 +50,42 @@ export function CompareLauncher({ harnesses, tasks }: { harnesses: string[]; tas
   }
 
   return (
-    <div className="space-y-4">
-      <form
-        className="grid gap-3 sm:grid-cols-[1fr_10rem_10rem_auto] sm:items-end"
-        onSubmit={(event) => {
-          event.preventDefault();
-          start();
-        }}
-      >
-        <div className="space-y-1.5">
-          <Label htmlFor="task">Task</Label>
-          <NativeSelect id="task" value={taskId} onChange={(e) => setTaskId(e.target.value)}>
-            {tasks.map((t) => (
-              <NativeSelectOption key={t.id} value={t.id}>
-                {t.id}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </div>
-        <HarnessSelect
-          id="harness-a"
-          label="Harness A"
-          value={harnessA}
-          onChange={setHarnessA}
-          options={harnesses}
-        />
-        <HarnessSelect
-          id="harness-b"
-          label="Harness B"
-          value={harnessB}
-          onChange={setHarnessB}
-          options={harnesses}
-        />
-        <Button type="submit" disabled={starting || !taskId || !harnessA || !harnessB}>
-          {starting ? "Starting…" : "Start both"}
-        </Button>
-      </form>
-      {task && <TaskDetails task={task} />}
+    <div className="grid gap-6">
+      <div className="stack">
+        <form
+          className="controls sm:grid-cols-[minmax(0,1fr)_10rem_10rem_auto]"
+          onSubmit={(event) => {
+            event.preventDefault();
+            start();
+          }}
+        >
+          <Choice id="task" label="Task" value={taskId} onChange={setTaskId}>
+            {tasks.map((t) => t.id)}
+          </Choice>
+          <Choice id="harness-a" label="Harness A" value={harnessA} onChange={setHarnessA}>
+            {harnesses}
+          </Choice>
+          <Choice id="harness-b" label="Harness B" value={harnessB} onChange={setHarnessB}>
+            {harnesses}
+          </Choice>
+          <button
+            className="btn"
+            type="submit"
+            disabled={starting || !taskId || !harnessA || !harnessB}
+          >
+            {starting ? "Starting…" : "Start both"}
+          </button>
+        </form>
+        {task && <TaskDetails task={task} />}
+      </div>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="out error">
           {error}
         </p>
       )}
       {finished.a && finished.b && <CompareSummary a={finished.a} b={finished.b} />}
       {runs && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-2">
           <RunStream
             key={runs.a.id}
             runId={runs.a.id}
@@ -112,31 +100,6 @@ export function CompareLauncher({ harnesses, tasks }: { harnesses: string[]; tas
           />
         </div>
       )}
-    </div>
-  );
-}
-
-function HarnessSelect(props: {
-  id: string;
-  label: string;
-  value: string;
-  options: string[];
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={props.id}>{props.label}</Label>
-      <NativeSelect
-        id={props.id}
-        value={props.value}
-        onChange={(e) => props.onChange(e.target.value)}
-      >
-        {props.options.map((name) => (
-          <NativeSelectOption key={name} value={name}>
-            {name}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
     </div>
   );
 }

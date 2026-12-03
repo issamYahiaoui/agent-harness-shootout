@@ -69,3 +69,38 @@
     border-color: var(--line-strong);
   }
 }
+
+/* Project rules on top of the shared stylesheet; every gap is from its spacing scale. */
+@layer components {
+  /* The section links' first label starts on the page's left edge, not its pill. */
+  .top .sections {
+    min-height: 0;
+    padding-bottom: var(--space-8);
+    overflow-x: auto;
+  }
+  .top .sections nav {
+    margin-inline-start: -14px;
+  }
+  .page {
+    padding-block: var(--space-40) var(--space-88);
+  }
+  /* Heading 12px above its intro, content 24px below that. */
+  .page-head {
+    display: grid;
+    gap: var(--space-12);
+    margin-bottom: var(--space-24);
+  }
+  .page-head h1 {
+    font-size: clamp(38px, 5.6vw, 56px);
+  }
+  /* A row of labelled controls and its button: one bottom line, one control height. */
+  .controls {
+    display: grid;
+    gap: var(--space-16);
+    align-items: end;
+  }
+  .controls .btn,
+  .controls .select {
+    height: 46px;
+  }
+}

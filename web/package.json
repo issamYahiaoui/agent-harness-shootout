@@ -18,16 +18,14 @@
     "test": "vitest run",
     "demo": "tsx demo/record.ts",
     "playground:e2e": "tsx e2e/playground.ts",
+    "layout:check": "tsx e2e/layout.ts",
     "demo:walkthrough": "tsx demo/walkthrough.ts",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
-    "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
-    "lucide-react": "1.85.0",
     "next": "16.4.6",
-    "radix-ui": "1.8.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwind-merge": "3.7.2",

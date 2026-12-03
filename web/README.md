@@ -41,7 +41,14 @@ pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build
 ```
 
 Tests (Vitest, `tests/`) cover the Zod schemas, the client's parsing and error handling with a
-stubbed `fetch`, the SSE event parser, the stream reducer and the compare summary.
+stubbed `fetch`, the SSE event parser, the stream reducer, the compare summary, and the shared
+blocks (JSON tree, code, sortable table) against the vendored `public/ink.js`.
+
+`pnpm layout:check` (`e2e/layout.ts`) measures every page at 375, 768 and 1440 px in both
+themes with `getBoundingClientRect` and fails on any miss: one left and one right edge for the
+brand, section links, heading, intro and every block (the theme switch lines up by its icon);
+12 px from heading to intro and 24 px to the content; 16 px inside every block; one centre line
+in the header; one height and bottom line for controls in a row; no sideways scroll.
 
 ## Demo recording
 
@@ -107,17 +114,25 @@ TypeScript is pinned to **6.0.x**, not 7.0. Next 16.4 can type-check with TypeSc
 
 ## shadcn/ui
 
-`components/ui/` holds hand-written copies of the shadcn/ui new-york components used here
-(button, card, table, badge, native-select, label), built on `radix-ui`,
-`class-variance-authority` and `cn()` (`lib/utils.ts`). `components.json` is set up, so
-`pnpm dlx shadcn@latest add <component>` works when the registry is reachable.
+`components.json` and `cn()` (`lib/utils.ts`) are set up, so
+`pnpm dlx shadcn@latest add <component>` works when the registry is reachable. The pages
+themselves use the shared stylesheet's classes (`.btn`, `.chip`, `.select`, `.block`, `.state`)
+rather than shadcn/ui components, so every control looks the same as on the sibling sites.
 
 ## Look
 
-Black, white and neutral grey only. `styles/ink.css` and `styles/fonts/` are a vendored shared
-stylesheet (do not edit them; see `styles/README.md`); `app/globals.css` imports it into
-Tailwind's base layer and maps the shadcn/ui tokens onto its variables. The site opens in the
-dark theme for every visitor; the header button sets `data-theme="light"` on `<html>` and the
-choice is kept in `localStorage`. Pass and fail are a shape and a word (`.state.ok`,
-`.state.fail`), never a colour. `tests/theme.test.ts` fails if a stylesheet gains a colour with
-a hue.
+Black, white and neutral grey only. `styles/ink.css`, `styles/fonts/` and `public/ink.js` are
+a vendored shared design system (do not edit them; `bash scripts/sync-ink.sh` downloads the
+current versions, see `styles/README.md`). `app/globals.css` imports the stylesheet into
+Tailwind's base layer, maps the shadcn/ui tokens onto its variables, and keeps the few
+project rules; every gap comes from its spacing scale.
+
+- The site opens dark for every visitor. The theme switch in the header is an icon (a sun in
+  dark, a moon in light) wired by `ink.js`; it sets `data-theme="light"` on `<html>` and the
+  choice is kept in `localStorage`.
+- Code, JSON and tables use the shared blocks (`components/blocks/`): a titled frame with
+  "Copy", highlighting by shade and slant, JSON as a folding tree, and tables that sort by any
+  header. React renders their markup and calls `window.ink.tokens` and `window.ink.compare`;
+  `ink.js` runs before the body exists, so it never changes markup React owns.
+- Pass and fail are a shape and a word (`.state.ok`, `.state.fail`), never a colour. Nothing
+  moves on its own. `tests/theme.test.ts` fails if a stylesheet gains a colour with a hue.

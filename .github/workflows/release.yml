@@ -199,6 +199,7 @@ jobs:
         run: |
           pnpm exec playwright install --with-deps chromium
           pnpm playground:e2e
+          pnpm layout:check
       - name: Report a failed smoke test on the release
         if: failure() && steps.secrets.outputs.skip != 'true'
         run: |

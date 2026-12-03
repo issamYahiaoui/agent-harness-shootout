@@ -14,47 +14,45 @@ export function RunSummary({
 }) {
   const trajectory = run.trajectory;
   return (
-    <div className="space-y-3 rounded-md border bg-muted/40 p-3 text-sm" data-testid="run-summary">
-      <div className="flex flex-wrap items-center gap-2">
+    <section className="stack" data-testid="run-summary">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <PassBadge passed={run.passed} />
         {trajectory && (
-          <span className="text-muted-foreground">
-            stop: {describeStopReason(trajectory.stop_reason)}
-          </span>
+          <span className="meta">stop: {describeStopReason(trajectory.stop_reason)}</span>
         )}
         {showPermalink && (
-          <Link href={`/runs/${run.id}`} className="ml-auto underline underline-offset-4">
-            permalink
+          <Link href={`/runs/${run.id}`} className="ml-auto text-sm">
+            Permalink
           </Link>
         )}
       </div>
       {trajectory && (
         <>
-          <div>
-            <div className="text-xs text-muted-foreground">final answer</div>
-            <div className="font-mono break-words whitespace-pre-wrap">
+          <div className="field">
+            <span className="label">Final answer</span>
+            <p className="note break-words whitespace-pre-wrap">
               {trajectory.final_answer || "(empty)"}
-            </div>
+            </p>
           </div>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <Stat label="tokens in" value={formatCount(trajectory.usage.input_tokens)} />
             <Stat label="tokens out" value={formatCount(trajectory.usage.output_tokens)} />
             <Stat label="steps" value={formatCount(trajectory.steps.length)} />
             <Stat label="duration" value={formatMs(trajectory.duration_ms)} />
           </dl>
-          <div className="text-xs text-muted-foreground">model {trajectory.model}</div>
+          <p className="meta">model {trajectory.model}</p>
         </>
       )}
-      {run.error && <p className="font-mono text-xs text-destructive">error: {run.error}</p>}
-    </div>
+      {run.error && <p className="out error">error: {run.error}</p>}
+    </section>
   );
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="font-medium tabular-nums">{value}</dd>
+    <div className="grid gap-1">
+      <dt className="meta">{label}</dt>
+      <dd className="m-0 font-medium tabular-nums">{value}</dd>
     </div>
   );
 }

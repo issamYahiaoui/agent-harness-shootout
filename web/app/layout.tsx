@@ -16,13 +16,17 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* Blocking on purpose: it runs before the body exists, so its on-load pass changes
+            nothing React owns, and window.ink is ready for the first render (styles/README.md). */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts -- see above */}
+        <script src="/ink.js" />
       </head>
-      <body className="min-h-dvh">
+      <body>
         <a className="skip" href="#main">
           Skip to content
         </a>
         <Nav />
-        <main id="main" className="wrap py-6">
+        <main id="main" className="wrap page">
           {children}
         </main>
       </body>

@@ -5,8 +5,6 @@ import { useEffect } from "react";
 import { PassBadge } from "@/components/pass-badge";
 import { RunSummary } from "@/components/run-summary";
 import { StepList } from "@/components/step-list";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { RunView } from "@/lib/schemas";
 import { useRunStream } from "./use-run-stream";
 
@@ -28,38 +26,34 @@ export function RunStream({ runId, title, onFinished }: RunStreamProps) {
 
   const live = state.phase === "connecting" || state.phase === "streaming";
   return (
-    <Card data-testid="run-stream" data-phase={state.phase} data-run-id={runId}>
-      <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-          <span className="font-mono">{title ?? state.harness ?? "run"}</span>
-          {state.taskId && (
-            <span className="font-mono text-sm font-normal text-muted-foreground">
-              {state.taskId}
+    <section
+      className="card stack min-w-0"
+      data-testid="run-stream"
+      data-phase={state.phase}
+      data-run-id={runId}
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h2 className="font-mono text-base">{title ?? state.harness ?? "run"}</h2>
+        {state.taskId && <span className="meta font-mono">{state.taskId}</span>}
+        <span className="ml-auto">
+          {live ? (
+            <span className="state warn">
+              {state.phase === "connecting" ? "connecting" : "running"}
             </span>
+          ) : state.phase === "failed" ? (
+            <span className="state fail">stream error</span>
+          ) : (
+            <PassBadge passed={state.passed} />
           )}
-          <span className="ml-auto">
-            {live ? (
-              <Badge variant="outline" className="gap-1.5">
-                <span className="size-1.5 animate-pulse rounded-full bg-primary" />
-                {state.phase === "connecting" ? "connecting" : "running"}
-              </Badge>
-            ) : state.phase === "failed" ? (
-              <span className="state fail">stream error</span>
-            ) : (
-              <PassBadge passed={state.passed} />
-            )}
-          </span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <StepList steps={state.steps} pending={live} />
-        {run && run.status === "finished" && <RunSummary run={run} />}
-        {state.phase === "failed" && state.error && (
-          <p role="alert" className="font-mono text-xs text-destructive">
-            {state.error}
-          </p>
-        )}
-      </CardContent>
-    </Card>
+        </span>
+      </div>
+      <StepList steps={state.steps} pending={live} />
+      {run && run.status === "finished" && <RunSummary run={run} />}
+      {state.phase === "failed" && state.error && (
+        <p role="alert" className="out error">
+          {state.error}
+        </p>
+      )}
+    </section>
   );
 }

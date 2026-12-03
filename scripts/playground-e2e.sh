@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Start the API and the web UI locally, then drive the playground with Playwright
-# (web/e2e/playground.ts). Needs uv, pnpm and Playwright's Chromium.
+# (web/e2e/playground.ts), then measure alignment and spacing on every page
+# (web/e2e/layout.ts). Needs uv, pnpm and Playwright's Chromium.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
@@ -25,3 +26,4 @@ NEXT_PUBLIC_API_URL=http://localhost:8000 setsid pnpm start -p 3000 >"$work/web.
 web_pid=$!
 for _ in $(seq 1 60); do curl -fsS http://localhost:3000/ -o /dev/null 2>/dev/null && break; sleep 1; done
 WEB_URL=http://localhost:3000 pnpm playground:e2e || fail "playground test failed"
+WEB_URL=http://localhost:3000 pnpm layout:check || fail "layout check failed"
