@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.7.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.6.0...v0.7.0) (2026-12-04)
+
+### Features
+
+* **api:** stream live run events across replicas with Postgres LISTEN/NOTIFY ([9123bc6](https://github.com/issamYahiaoui/agent-harness-shootout/commit/9123bc65391ac462b842b84413bdc41cd0267da7))
+
+### Bug Fixes
+
+* **web:** update the shared stylesheet (stronger chip borders, select arrow) ([37234b3](https://github.com/issamYahiaoui/agent-harness-shootout/commit/37234b39ec1416a0d2c13fb3f0221cbc91cef570))
+
 ## [0.6.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.5.0...v0.6.0) (2026-12-03)
 
 ### Features
