@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     """SQLAlchemy async URL. Postgres: postgresql+psycopg://user:pass@host:5432/db. A plain
     `postgres://` or `postgresql://` URL, as Neon and most hosts hand out, gets the psycopg
     driver; query parameters such as `sslmode=require` pass through to libpq."""
+    live_events: Literal["auto", "memory", "postgres"] = "auto"
+    """Where live run events are kept. `postgres` lets every replica stream every run (it needs
+    a Postgres `database_url`); `memory` keeps them in the process that runs the run. `auto`
+    picks `postgres` on a Postgres database and `memory` otherwise."""
     cors_origins: list[str] = ["http://localhost:3000"]
     max_turns: int = Field(default=10, ge=1, le=50)
     timeout_s: float = Field(default=60.0, gt=0, le=600)
@@ -63,4 +67,6 @@ class Settings(BaseSettings):
                 "SHOOTOUT_MODEL=openai-compatible needs SHOOTOUT_MODEL_BASE_URL "
                 "and SHOOTOUT_MODEL_NAME"
             )
+        if self.live_events == "postgres" and not self.database_url.startswith("postgresql"):
+            raise ValueError("SHOOTOUT_LIVE_EVENTS=postgres needs a Postgres SHOOTOUT_DATABASE_URL")
         return self

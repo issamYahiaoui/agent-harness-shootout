@@ -14,13 +14,13 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from shootout.adapters.events.memory import InMemoryRunEvents
 from shootout.adapters.export.c1 import c1_json_schema, export_c1
 from shootout.adapters.harnesses.registry import harness_names
 from shootout.adapters.persistence.database import create_engine, upgrade
 from shootout.adapters.persistence.repository import SqlRunRepository
 from shootout.adapters.tools.fixture_http import serve_fixtures
 from shootout.adapters.tools.mcp_toolbox import FIXTURES
-from shootout.application.events import RunEvents
 from shootout.application.run_service import RunService
 from shootout.application.run_tasks import RunTasks, ScoredRun
 from shootout.domain.errors import ShootoutError
@@ -117,7 +117,7 @@ async def _run_and_store(
         task_for=get_task,
         tools=wiring.tools,
         runs=SqlRunRepository(engine),
-        events=RunEvents(),
+        events=InMemoryRunEvents(),
         observer=wiring.observer,
     )
     try:

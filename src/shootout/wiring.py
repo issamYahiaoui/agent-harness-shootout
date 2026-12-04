@@ -5,6 +5,10 @@ import logging
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from shootout.adapters.events.memory import InMemoryRunEvents
+from shootout.adapters.events.postgres import PostgresRunEvents
 from shootout.adapters.harnesses.registry import create_harness
 from shootout.adapters.models.openai_compatible import OpenAICompatibleModelSource, Pricing
 from shootout.adapters.models.scripted import ScriptedModelSource
@@ -18,6 +22,7 @@ from shootout.adapters.telemetry.otel import (
     start_otlp,
 )
 from shootout.adapters.tools.mcp_toolbox import McpToolEnvironment
+from shootout.application.events import RunEvents
 from shootout.application.ports import (
     AgentHarness,
     ModelSource,
@@ -98,3 +103,12 @@ def wire(settings: Settings, models: ModelSource, fixture_base_url: str) -> Wiri
         providers=providers,
         decorate=lambda harness: TracedHarness(harness, instruments),
     )
+
+
+def live_events(settings: Settings, engine: AsyncEngine) -> RunEvents:
+    """In Postgres when the runs are, so every replica can stream every run."""
+    if settings.live_events == "postgres" or (
+        settings.live_events == "auto" and engine.dialect.name == "postgresql"
+    ):
+        return PostgresRunEvents(engine)
+    return InMemoryRunEvents()

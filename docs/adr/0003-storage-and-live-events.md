@@ -28,6 +28,6 @@ SQLAlchemy 2 and Alembic; the target database is Postgres.
 
 ## Consequences
 
-- No cross-replica live streaming: a second API replica serves finished runs only. A broker
-  (Postgres `LISTEN/NOTIFY`) would lift that, and is on the backlog.
+- No cross-replica live streaming: a second API replica serves finished runs only. ADR 0008
+  lifts that with Postgres `LISTEN/NOTIFY`; the in-process hub remains for SQLite.
 - Querying inside steps means JSONB operators; nothing needs that yet.

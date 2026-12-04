@@ -114,8 +114,8 @@ class RunService:
     async def get(self, record_id: str) -> RunRecord | None:
         return await self._runs.get(record_id)
 
-    def is_live(self, record_id: str) -> bool:
-        return self._events.knows(record_id)
+    async def is_live(self, record_id: str) -> bool:
+        return await self._events.knows(record_id)
 
     def events(self, record_id: str) -> AsyncGenerator[RunEvent]:
         return self._events.subscribe(record_id)
@@ -142,7 +142,9 @@ class RunService:
             await self._quota.charge(result.usage)
         self._observer.run_scored(task, scored)
         publish(RunEvent(EventKind.FINISHED, {"passed": scored.passed}))
-        asyncio.get_running_loop().call_later(EVENT_RETENTION_S, self._events.forget, record.id)
+        asyncio.get_running_loop().call_later(
+            EVENT_RETENTION_S, lambda: self._spawn(self._events.forget(record.id))
+        )
         return scored
 
     def _spawn_task(self, coroutine: Coroutine[Any, Any, None]) -> object:
