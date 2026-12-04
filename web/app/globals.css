@@ -64,10 +64,6 @@
   * {
     @apply border-border outline-ring/50;
   }
-  /* Preset chips are controls: their border needs 3:1 against the page in both themes. */
-  .chip:not([aria-pressed="true"]) {
-    border-color: var(--line-strong);
-  }
 }
 
 /* Project rules on top of the shared stylesheet; every gap is from its spacing scale. */
