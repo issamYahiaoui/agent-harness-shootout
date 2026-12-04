@@ -20,7 +20,6 @@ from shootout.adapters.tools.fixture_http import serve_fixtures
 from shootout.adapters.tools.mcp_toolbox import FIXTURES
 from shootout.api.body_limit import BodySizeLimit
 from shootout.api.schemas import RunView, StandingView, StartRun, TaskView
-from shootout.application.events import RunEvents
 from shootout.application.ports import ModelSource
 from shootout.application.quota import QuotaGate
 from shootout.application.run_service import RunService
@@ -30,7 +29,7 @@ from shootout.domain.scoring import RunRecord
 from shootout.domain.task import Limits
 from shootout.settings import Settings
 from shootout.suite.tasks import TASKS, get_task
-from shootout.wiring import model_source, wire
+from shootout.wiring import live_events, model_source, wire
 
 
 def create_app(settings: Settings | None = None, models: ModelSource | None = None) -> FastAPI:
@@ -44,16 +43,18 @@ def create_app(settings: Settings | None = None, models: ModelSource | None = No
             base_url = stack.enter_context(serve_fixtures(FIXTURES / "http"))
             wiring = wire(settings, models, base_url)
             stack.callback(wiring.close)
+            events = live_events(settings, engine)
             app.state.service = RunService(
                 harness_for=wiring.harness_for,
                 task_for=get_task,
                 tools=wiring.tools,
                 runs=SqlRunRepository(engine),
-                events=RunEvents(),
+                events=events,
                 observer=wiring.observer,
                 quota=_quota_gate(settings, SqlUsageLedger(engine)),
             )
             yield
+            await events.close()
         await engine.dispose()
 
     app = FastAPI(title="Shootout", version="0.1.0", lifespan=lifespan)
@@ -110,12 +111,12 @@ def create_app(settings: Settings | None = None, models: ModelSource | None = No
     @app.get("/runs/{run_id}/events", response_class=EventSourceResponse)
     async def run_events(record: Record, service: Service) -> AsyncGenerator[ServerSentEvent]:
         """`started`, one `step` per tool call, `finished`, then `run` with the stored run."""
-        if service.is_live(record.id):
+        if await service.is_live(record.id):
             async for event in service.events(record.id):
                 yield ServerSentEvent(event=event.kind.value, data=event.data)
             record = await service.get(record.id) or record
         view = RunView.of(record)
-        if view.trajectory is not None and not service.is_live(record.id):
+        if view.trajectory is not None and not await service.is_live(record.id):
             # Finished before this process knew it: replay from storage.
             yield ServerSentEvent(event="started", data={"harness": view.harness})
             for step in view.trajectory.steps:

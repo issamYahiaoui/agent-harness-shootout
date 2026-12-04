@@ -72,6 +72,26 @@ def test_finished_runs_replay_from_storage_after_restart(database_url: str) -> N
     assert kinds == ["started", "step", "finished", "run"]
 
 
+def test_a_second_replica_streams_a_run_the_first_started(database_url: str) -> None:
+    """Two apps on one Postgres database: the run is live on the one that did not start it."""
+    if not database_url.startswith("postgresql+psycopg://"):
+        pytest.skip("needs SHOOTOUT_TEST_POSTGRES_URL")
+    settings = Settings(database_url=database_url, model_delay_s=0.1)
+    with TestClient(create_app(settings)) as first, TestClient(create_app(settings)) as second:
+        started = first.post("/runs", json={"harness": "baseline", "task_id": "open-orders-audit"})
+        run_id = started.json()["id"]
+        assert second.get(f"/runs/{run_id}").json()["status"] == "running"
+        with second.stream("GET", f"/runs/{run_id}/events") as stream:
+            events = sse_events(stream.read().decode())
+    kinds = [kind for kind, _ in events]
+    assert kinds == ["started", *["step"] * 6, "finished", "run"]
+    # Streamed live: a replay from storage would not know the task id at the start.
+    assert events[0][1] == {"harness": "baseline", "task_id": "open-orders-audit"}
+    final = events[-1][1]
+    assert isinstance(final, dict)
+    assert final["passed"] is True
+
+
 def test_rejects_bad_input(database_url: str) -> None:
     with client(database_url) as api:
         assert (

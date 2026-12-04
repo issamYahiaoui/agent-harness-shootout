@@ -49,3 +49,21 @@ class TokenUsageRow(Base):
 
     month: Mapped[str] = mapped_column(String(7), primary_key=True)
     tokens: Mapped[int] = mapped_column(BigInteger)
+
+
+class RunEventRow(Base):
+    """One live event of a running run, kept briefly so every replica can stream it."""
+
+    __tablename__ = "run_events"
+    __table_args__ = (
+        Index("ix_run_events_run_id_id", "run_id", "id"),
+        Index("ix_run_events_created_at", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer(), "sqlite"), primary_key=True, autoincrement=True
+    )
+    run_id: Mapped[str] = mapped_column(String(36))
+    kind: Mapped[str] = mapped_column(String(16))
+    data: Mapped[dict[str, Any]] = mapped_column(JSON().with_variant(JSONB(), "postgresql"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

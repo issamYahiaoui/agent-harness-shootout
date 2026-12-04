@@ -1,6 +1,7 @@
 import asyncio
 import os
 from collections.abc import Generator
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -36,13 +37,22 @@ def database_url(request: pytest.FixtureRequest, tmp_path: Path) -> Generator[st
     """A migrated, empty database."""
     if request.param == "sqlite":
         url = f"sqlite+aiosqlite:///{tmp_path / 'shootout.db'}"
-    else:
-        assert POSTGRES_URL is not None
-        url = POSTGRES_URL
-        _drop_all(url)
+        upgrade(url)
+        yield url
+        return
+    assert POSTGRES_URL is not None
+    with migrated_postgres(POSTGRES_URL) as url:
+        yield url
+
+
+@contextmanager
+def migrated_postgres(url: str) -> Generator[str]:
+    """The test database, emptied and migrated, and emptied again afterwards."""
+    _drop_all(url)
     upgrade(url)
-    yield url
-    if request.param == "postgres":
+    try:
+        yield url
+    finally:
         _drop_all(url)
 
 
@@ -51,7 +61,10 @@ def _drop_all(url: str) -> None:
         engine = create_engine(url)
         async with engine.begin() as connection:
             await connection.execute(
-                text("DROP TABLE IF EXISTS runs, run_admissions, token_usage, alembic_version")
+                text(
+                    "DROP TABLE IF EXISTS "
+                    "runs, run_admissions, token_usage, run_events, alembic_version"
+                )
             )
         await engine.dispose()
 
