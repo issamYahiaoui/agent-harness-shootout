@@ -35,7 +35,7 @@ describe("stylesheets", () => {
   const read = (path: string) =>
     readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 
-// The design system's one accent (violet: primary button, current nav item, focus ring) is the only hue allowed.
+  // The design system's one accent (violet: primary button, current nav item, focus ring) is the only hue allowed.
   const ACCENT = new Set(["#a78bfa", "#c4b5fd", "#6d28d9", "#5b21b6"]);
 
   it("use no colour with a hue but the accent", () => {
