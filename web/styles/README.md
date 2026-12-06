@@ -1,7 +1,7 @@
 # Styles
 
-`ink.css`, `fonts/` and `../public/ink.js` are the shared black and white design system of this
-project's sites. They are vendored unchanged: do not edit them here. Run
+`ink.css`, `fonts/` and `../public/ink.js` are the shared design system of this
+project's sites: black and white, with one violet accent on the primary button, the current nav item and the focus ring. They are vendored unchanged: do not edit them here. Run
 `bash scripts/sync-ink.sh` from the repository root to download the current versions.
 
 - `app/globals.css` imports `ink.css`, maps the shadcn/ui tokens onto its variables, and holds
