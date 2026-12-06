@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.7.1](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.7.0...v0.7.1) (2026-12-06)
+
+### Bug Fixes
+
+* take the shared stylesheet with the violet accent ([659e851](https://github.com/issamYahiaoui/agent-harness-shootout/commit/659e85148fff02857cdbb46ad4222f34683843b5))
+
 ## [0.7.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.6.0...v0.7.0) (2026-12-04)
 
 ### Features
