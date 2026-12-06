@@ -35,14 +35,17 @@ describe("stylesheets", () => {
   const read = (path: string) =>
     readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 
-  it("use no colour with a hue", () => {
+  // The design system's one accent (violet: primary button, current nav item, focus ring) is the only hue allowed.
+  const ACCENT = new Set(["#a78bfa", "#c4b5fd", "#6d28d9", "#5b21b6"]);
+
+  it("use no colour with a hue but the accent", () => {
     for (const path of ["../app/globals.css", "../styles/ink.css"]) {
       const css = read(path);
       // oklch/hsl/rgb with a non-zero chroma or a named hue would show up here.
       expect(css, path).not.toMatch(/oklch\(|hsl\(|rgb\(/);
       for (const hex of css.match(/#[0-9a-f]{6}\b/gi) ?? []) {
         const [r, g, b] = [1, 3, 5].map((i) => hex.slice(i, i + 2).toLowerCase());
-        expect(r === g && g === b, `${path} ${hex}`).toBe(true);
+        expect(ACCENT.has(hex.toLowerCase()) || (r === g && g === b), `${path} ${hex}`).toBe(true);
       }
     }
   });
