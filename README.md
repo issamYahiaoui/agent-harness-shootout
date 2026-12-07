@@ -133,6 +133,32 @@ flowchart LR
 
 The contract suite, the telemetry test and the benchmark pick it up from the registry.
 
+### Parallel tool calls
+
+Several tasks ask for more than one tool call in a turn (three order lookups at once, for
+example). By default every harness runs them one at a time, in the order the model listed them.
+With `--parallel-tools` each harness runs them the way its SDK does on its own:
+
+```bash
+uv run shootout run --parallel-tools --task open-orders-audit
+```
+
+| Harness | One at a time | `--parallel-tools` |
+|---|---|---|
+| baseline | a `for` loop | `asyncio.gather` over the calls |
+| pydantic-ai | every tool marked `sequential=True` | tools left at the default, which run concurrently |
+| langgraph | a small node that awaits each call | LangGraph's prebuilt `ToolNode` |
+| openai-agents | each call waits its turn in a `TurnSequencer` | calls run as the SDK starts them |
+| claude-agent | each call waits its turn in a `TurnSequencer` | calls run as the CLI sends them |
+
+The Claude Code CLI only runs MCP tools at the same time when they are marked read-only, so the
+tool server sets the MCP `readOnlyHint` on every tool except `notebook_write`, and the adapter
+passes it on. Each trajectory step records `started_ms`, when the call started after the run
+began, and the report's `overlap` column is the most calls that ran at the same moment. The
+start offset is kept in memory and in the benchmark's raw results; it is not part of the C1
+document, so stored runs and `--out` files do not carry it. The contract suite runs every test
+in both modes and checks that calls overlap only with `--parallel-tools`.
+
 ### Running against a real model
 
 The scripted fake is the default and needs no key. Any OpenAI-compatible chat completions
@@ -226,9 +252,10 @@ the leaderboard from them: `uv run shootout leaderboard` (add `--json leaderboar
 - **Bridges instead of vendor clients.** Driving every SDK through the same port is what makes
   the comparison fair, but it bypasses each SDK's HTTP client, retries and streaming. Those are
   real costs in production that this repo does not measure.
-- **Tool order is fixed.** Three SDKs run the tool calls of one turn concurrently. Adapters
-  hold each call until the earlier ones finish, so trajectories are comparable across runs; this
-  hides any speed-up from parallel tool execution.
+- **Tool calls run one at a time by default.** All four SDKs here can run the tool calls of a
+  turn concurrently. By default adapters hold each call until the earlier ones finish, so
+  trajectories are identical from run to run. `--parallel-tools` lets each SDK run them its own
+  way, and the benchmark reports both modes (see [Parallel tool calls](#parallel-tool-calls)).
 - **Durations include teardown.** The Claude Agent SDK closes the CLI gracefully after a timeout
   (about five seconds); the run's duration includes that, because a caller waits for it.
 - **Telemetry at the ports.** Spans come from decorators on the shared ports rather than each

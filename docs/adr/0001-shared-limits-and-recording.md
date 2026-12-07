@@ -33,6 +33,8 @@ so each new adapter is held to these rules without new tests.
   registry (`adapters/harnesses/registry.py`).
 - An SDK that cannot route its model calls through our wrapper cannot be limited
   identically; such an adapter must say so in its docstring and in the README.
-- Tools run sequentially within a turn in the baseline. SDKs that run tool calls in
-  parallel may record steps of one turn in a different order; the contract tests compare
-  tool names per task, which the fake model's scripts keep unambiguous.
+- Tools run one at a time within a turn by default, in every harness, so trajectories do
+  not depend on timing. `ToolExecution.PARALLEL` (`--parallel-tools`) lets each harness run
+  them the way its SDK does. Steps are numbered in the order calls start, and each records
+  its start offset from the run start, so overlapping calls are visible. The offset is not
+  part of C1; a trajectory read back from C1 has it at 0.
