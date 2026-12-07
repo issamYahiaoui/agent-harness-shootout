@@ -1,5 +1,6 @@
 """The result of one run, shaped as contract C1 (trajectory schema version 1)."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
@@ -41,6 +42,33 @@ class Step:
     error: str | None
     duration_ms: int
     type: str = "tool_call"
+    started_ms: int = 0
+    """When the call started, in ms after the run started. Shows which calls overlapped.
+    Not part of C1, so a trajectory read back from C1 has 0 here."""
+
+    @property
+    def ended_ms(self) -> int:
+        return self.started_ms + self.duration_ms
+
+
+def peak_concurrency(steps: Sequence[Step]) -> int:
+    """The most tool calls that were running at the same moment (0 without steps).
+
+    A call counts as running from `started_ms` up to, not including, `ended_ms`; the peak is
+    always reached as some call starts, so only start times need checking.
+    """
+    return max(
+        (
+            1
+            + sum(
+                1
+                for j, other in enumerate(steps)
+                if j != i and other.started_ms <= step.started_ms < other.ended_ms
+            )
+            for i, step in enumerate(steps)
+        ),
+        default=0,
+    )
 
 
 @dataclass(frozen=True, slots=True)

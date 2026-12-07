@@ -1,6 +1,7 @@
 """Shared run bookkeeping, so every harness records steps and enforces limits the same way."""
 
 import asyncio
+import dataclasses
 import time
 import uuid
 from collections.abc import Awaitable, Callable
@@ -34,7 +35,9 @@ class RunRecorder:
         self.limits = limits
         self.clock = clock
         self.run_id = run_id or str(uuid.uuid4())
-        self._steps: list[Step] = []
+        self._steps: list[Step | None] = []
+        """One slot per tool call, in the order the calls started; `None` while running."""
+        self._starts: list[float] = []
         self._usage = Usage()
         self._turns = 0
         self._started = clock()
@@ -52,18 +55,31 @@ class RunRecorder:
     def add_usage(self, usage: Usage) -> None:
         self._usage = self._usage + usage
 
-    def add_step(
-        self, name: str, arguments: dict[str, JsonValue], outcome: ToolOutcome, duration_ms: int
+    def start_step(self) -> int:
+        """Reserve the next step for a call that starts now; returns its slot.
+
+        Steps are numbered in the order calls start, not finish, so concurrent calls keep the
+        order the harness started them in.
+        """
+        self._steps.append(None)
+        self._starts.append(self.clock())
+        return len(self._steps) - 1
+
+    def end_step(
+        self, slot: int, name: str, arguments: dict[str, JsonValue], outcome: ToolOutcome
     ) -> None:
-        self._steps.append(
-            Step(
-                index=len(self._steps),
-                name=name,
-                arguments=arguments,
-                result=outcome.result,
-                error=outcome.error,
-                duration_ms=duration_ms,
-            )
+        # Both ends are rounded as offsets from the run start, so a call that starts as another
+        # ends never looks like it overlapped it.
+        started_ms = _ms(self._starts[slot] - self._started)
+        ended_ms = _ms(self.clock() - self._started)
+        self._steps[slot] = Step(
+            index=slot,
+            name=name,
+            arguments=arguments,
+            result=outcome.result,
+            error=outcome.error,
+            duration_ms=ended_ms - started_ms,
+            started_ms=started_ms,
         )
 
     def finish(
@@ -74,13 +90,18 @@ class RunRecorder:
             task_id=self.task.id,
             harness=self.harness,
             model=self.model,
-            steps=tuple(self._steps),
+            steps=self._finished_steps(),
             final_answer=final_answer,
             stop_reason=stop_reason,
             usage=self._usage,
             duration_ms=_ms(self.clock() - self._started),
             error=error,
         )
+
+    def _finished_steps(self) -> tuple[Step, ...]:
+        """Steps whose call returned, numbered from 0. Calls cut off by a timeout are left out."""
+        done = [step for step in self._steps if step is not None]
+        return tuple(dataclasses.replace(step, index=i) for i, step in enumerate(done))
 
 
 class RecordingToolBox(ToolBox):
@@ -96,9 +117,9 @@ class RecordingToolBox(ToolBox):
 
     @override
     async def call(self, name: str, arguments: dict[str, JsonValue]) -> ToolOutcome:
-        started = self._recorder.clock()
+        slot = self._recorder.start_step()
         outcome = await self._inner.call(name, arguments)
-        self._recorder.add_step(name, arguments, outcome, _ms(self._recorder.clock() - started))
+        self._recorder.end_step(slot, name, arguments, outcome)
         return outcome
 
 
