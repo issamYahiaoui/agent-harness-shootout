@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.7.1...v0.8.0) (2026-12-07)
+
+### Features
+
+* **bench:** measure every harness with tool calls one at a time and concurrently ([97f5738](https://github.com/issamYahiaoui/agent-harness-shootout/commit/97f5738fb39b4ade24b0e8f7ad559efd4e18664e))
+* **domain:** record when each tool call starts and how many overlapped ([a5b3db6](https://github.com/issamYahiaoui/agent-harness-shootout/commit/a5b3db6f95b55a1fc5a4b0a498e4fe03b8e0bf49))
+* **harness:** add --parallel-tools to run the tool calls of a turn concurrently ([42fdbff](https://github.com/issamYahiaoui/agent-harness-shootout/commit/42fdbfffc3b9051cda99b02f175529f2345470a8))
+* **tools:** mark read-only tools and add a tool environment with a fixed delay ([48c9798](https://github.com/issamYahiaoui/agent-harness-shootout/commit/48c97982e1aa7ceb128cd0332fc66aa07665d592))
+
+### Bug Fixes
+
+* **api:** charge a run's tokens before it shows as finished ([12aa4e8](https://github.com/issamYahiaoui/agent-harness-shootout/commit/12aa4e8a6c7d23ddc0afd9123484973c55cd7df9))
+
 ## [0.7.1](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.7.0...v0.7.1) (2026-12-06)
 
 ### Bug Fixes
