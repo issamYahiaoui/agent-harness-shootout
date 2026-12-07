@@ -137,9 +137,11 @@ class RunService:
         async with self._tools.open() as toolbox:
             result = await harness.run(task, ObservedToolBox(toolbox, publish), limits)
         scored = score(task, replace(result, run_id=record.id))
-        await self._runs.finish(record.id, scored)
+        # Charge before the run shows as finished, so nobody who sees it finished can start
+        # another run on a budget it has already spent.
         if self._quota is not None:
             await self._quota.charge(result.usage)
+        await self._runs.finish(record.id, scored)
         self._observer.run_scored(task, scored)
         publish(RunEvent(EventKind.FINISHED, {"passed": scored.passed}))
         asyncio.get_running_loop().call_later(

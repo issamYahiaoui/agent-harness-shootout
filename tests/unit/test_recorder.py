@@ -8,7 +8,7 @@ from shootout.application.recorder import Clock, RunRecorder, run_within_limits
 from shootout.domain.checkers import ExactChecker
 from shootout.domain.errors import StepLimitExceededError
 from shootout.domain.task import Limits, Task
-from shootout.domain.trajectory import StopReason
+from shootout.domain.trajectory import StopReason, peak_concurrency
 
 TASK = Task("t", "prompt", ExactChecker("x"), ())
 
@@ -27,15 +27,45 @@ def test_turn_budget_is_enforced() -> None:
 
 
 def test_steps_are_indexed_and_timed_with_the_injected_clock() -> None:
-    recorder = RunRecorder(TASK, "h", "m", Limits(), clock=fake_clock(iter([0.0, 1.5])))
-    recorder.add_step("calculator", {"expression": "1"}, ToolOutcome(1), duration_ms=3)
-    recorder.add_step("fetch", {"path": "/x"}, ToolOutcome(None, "404"), duration_ms=4)
+    # run start, calculator start, calculator end, fetch start, fetch end, finish
+    ticks = iter([0.0, 0.1, 0.103, 0.2, 0.204, 1.5])
+    recorder = RunRecorder(TASK, "h", "m", Limits(), clock=fake_clock(ticks))
+    calc = recorder.start_step()
+    recorder.end_step(calc, "calculator", {"expression": "1"}, ToolOutcome(1))
+    fetch = recorder.start_step()
+    recorder.end_step(fetch, "fetch", {"path": "/x"}, ToolOutcome(None, "404"))
     result = recorder.finish(StopReason.COMPLETED, "1")
-    assert [(s.index, s.name, s.error) for s in result.steps] == [
-        (0, "calculator", None),
-        (1, "fetch", "404"),
+    assert [(s.index, s.name, s.error, s.started_ms, s.duration_ms) for s in result.steps] == [
+        (0, "calculator", None, 100, 3),
+        (1, "fetch", "404", 200, 4),
     ]
     assert result.duration_ms == 1500
+
+
+def test_overlapping_steps_keep_their_start_order() -> None:
+    # run start, a starts, b starts, b ends, a ends, finish
+    ticks = iter([0.0, 0.010, 0.011, 0.020, 0.050, 0.1])
+    recorder = RunRecorder(TASK, "h", "m", Limits(), clock=fake_clock(ticks))
+    a = recorder.start_step()
+    b = recorder.start_step()
+    recorder.end_step(b, "fetch", {"path": "/b"}, ToolOutcome("b"))
+    recorder.end_step(a, "fetch", {"path": "/a"}, ToolOutcome("a"))
+    steps = recorder.finish(StopReason.COMPLETED, "ok").steps
+    assert [(s.index, s.result, s.started_ms, s.ended_ms) for s in steps] == [
+        (0, "a", 10, 50),
+        (1, "b", 11, 20),
+    ]
+    assert peak_concurrency(steps) == 2
+
+
+def test_calls_cut_off_are_left_out_and_the_rest_renumbered() -> None:
+    ticks = iter([0.0, 0.01, 0.02, 0.03, 0.04])
+    recorder = RunRecorder(TASK, "h", "m", Limits(), clock=fake_clock(ticks))
+    recorder.start_step()  # never returns: the run timed out
+    done = recorder.start_step()
+    recorder.end_step(done, "search", {"query": "q"}, ToolOutcome([]))
+    steps = recorder.finish(StopReason.TIMEOUT).steps
+    assert [(s.index, s.name) for s in steps] == [(0, "search")]
 
 
 async def test_run_within_limits_maps_each_ending() -> None:

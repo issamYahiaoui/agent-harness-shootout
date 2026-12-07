@@ -39,6 +39,7 @@ START, END = "<!-- NUMBERS:START -->", "<!-- NUMBERS:END -->"
 WARMUP_PASSES = 1
 MEASURED_PASSES = 3  # 3 passes over the 10 tasks: 30 measured runs per harness
 FAKE_DELAY_S = 0.02  # fixed delay per model turn, so provider time is known and constant
+TOOL_DELAY_S = 0.02  # fixed delay per tool call, so running calls together is visible
 
 
 def git_commit() -> str:
@@ -128,37 +129,46 @@ def cmd_stats(args: argparse.Namespace) -> None:
     print(f"wrote {STATS_FILE.relative_to(ROOT)}")
 
 
-async def run_bench() -> dict[str, Any]:
+async def run_bench() -> dict[str, dict[str, list[dict[str, Any]]]]:
+    """Raw runs per tool execution mode, then per harness."""
     from shootout.adapters.harnesses.registry import create_harness, harness_names
     from shootout.adapters.models.scripted import ScriptedModelSource
+    from shootout.adapters.tools.delayed import DelayedToolEnvironment
     from shootout.adapters.tools.fixture_http import serve_fixtures
     from shootout.adapters.tools.mcp_toolbox import FIXTURES, McpToolEnvironment
     from shootout.application.run_tasks import RunTasks
-    from shootout.domain.task import Limits
+    from shootout.domain.task import Limits, ToolExecution
+    from shootout.domain.trajectory import peak_concurrency
     from shootout.suite.scripts import SCRIPTS
     from shootout.suite.tasks import TASKS
 
     models = ScriptedModelSource(SCRIPTS, delay_s=FAKE_DELAY_S)
-    raw: dict[str, list[dict[str, Any]]] = {}
+    raw: dict[str, dict[str, list[dict[str, Any]]]] = {}
     with serve_fixtures(FIXTURES / "http") as base_url:
-        tools = McpToolEnvironment(base_url)
-        for name in harness_names():
-            use_case = RunTasks(create_harness(name, models), tools, Limits())
-            for _ in range(WARMUP_PASSES):
-                await use_case.run_all(TASKS)
-            runs = []
-            for _ in range(MEASURED_PASSES):
-                runs += await use_case.run_all(TASKS)
-            raw[name] = [
-                {"task": r.result.task_id, "passed": r.passed, "duration_ms": r.result.duration_ms,
-                 "input_tokens": r.result.usage.input_tokens,
-                 "output_tokens": r.result.usage.output_tokens, "steps": len(r.result.steps)}
-                for r in runs
-            ]  # fmt: skip
+        tools = DelayedToolEnvironment(McpToolEnvironment(base_url), TOOL_DELAY_S)
+        for mode in ToolExecution:
+            raw[mode.value] = {}
+            for name in harness_names():
+                use_case = RunTasks(create_harness(name, models, mode), tools, Limits())
+                for _ in range(WARMUP_PASSES):
+                    await use_case.run_all(TASKS)
+                runs = []
+                for _ in range(MEASURED_PASSES):
+                    runs += await use_case.run_all(TASKS)
+                raw[mode.value][name] = [
+                    {"task": r.result.task_id, "passed": r.passed,
+                     "duration_ms": r.result.duration_ms,
+                     "input_tokens": r.result.usage.input_tokens,
+                     "output_tokens": r.result.usage.output_tokens, "steps": len(r.result.steps),
+                     "step_starts_ms": [s.started_ms for s in r.result.steps],
+                     "peak_tool_concurrency": peak_concurrency(r.result.steps)}
+                    for r in runs
+                ]  # fmt: skip
     return raw
 
 
 def summarise(raw: dict[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    """One row per harness for one tool execution mode; overhead is against its baseline."""
     baseline_median = {
         task: statistics.median(r["duration_ms"] for r in raw["baseline"] if r["task"] == task)
         for task in {r["task"] for r in raw["baseline"]}
@@ -178,9 +188,26 @@ def summarise(raw: dict[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
                 "overhead_p95_ms": percentile(overheads, 0.95),
                 "mean_input_tokens": round(statistics.mean(r["input_tokens"] for r in runs)),
                 "mean_output_tokens": round(statistics.mean(r["output_tokens"] for r in runs)),
+                "peak_tool_concurrency": max(r["peak_tool_concurrency"] for r in runs),
             }
         )
     return sorted(rows, key=lambda row: row["p50_ms"])
+
+
+def parallel_gain(
+    sequential: dict[str, list[dict[str, Any]]], parallel: dict[str, list[dict[str, Any]]]
+) -> list[dict[str, Any]]:
+    """Per harness: median run time on the tasks with several calls in one turn, both modes."""
+    multi = {
+        r["task"] for runs in parallel.values() for r in runs if r["peak_tool_concurrency"] > 1
+    }
+    rows = []
+    for name in sequential:
+        before = statistics.median(r["duration_ms"] for r in sequential[name] if r["task"] in multi)
+        after = statistics.median(r["duration_ms"] for r in parallel[name] if r["task"] in multi)
+        rows.append({"harness": name, "tasks": sorted(multi), "sequential_p50_ms": before,
+                     "parallel_p50_ms": after, "saved_ms": before - after})  # fmt: skip
+    return sorted(rows, key=lambda row: -row["saved_ms"])
 
 
 def cmd_bench(_args: argparse.Namespace) -> None:
@@ -188,11 +215,13 @@ def cmd_bench(_args: argparse.Namespace) -> None:
     bench = {
         "method": (
             f"{WARMUP_PASSES} warm-up pass, then {MEASURED_PASSES} passes over the 10 tasks "
-            f"({MEASURED_PASSES * 10} runs per harness); scripted fake model with a fixed "
-            f"{int(FAKE_DELAY_S * 1000)} ms delay per turn; monotonic clock; overhead is a run's "
-            "duration minus the baseline's median for the same task"
+            f"({MEASURED_PASSES * 10} runs per harness and mode); scripted fake model with a "
+            f"fixed {int(FAKE_DELAY_S * 1000)} ms delay per turn and a fixed "
+            f"{int(TOOL_DELAY_S * 1000)} ms delay per tool call; monotonic clock; overhead is a "
+            "run's duration minus the baseline's median for the same task and mode"
         ),
-        "summary": summarise(raw),
+        "summary": {mode: summarise(runs) for mode, runs in raw.items()},
+        "parallel_gain": parallel_gain(raw["sequential"], raw["parallel"]),
         "raw": raw,
         "commit": git_commit(),
         "date": datetime.now(UTC).date().isoformat(),
@@ -229,14 +258,30 @@ def render() -> str:
         "",
         f"Performance, per harness ({b['method']}; {b['machine']}; commit {b['commit']}, {b['date']}; raw results in `docs/numbers/bench.json`):",
         "",
-        "| Harness | Success | p50 ms | p95 ms | Overhead vs baseline p50 / p95 ms | Tokens in / out (mean) |",
-        "|---|---|---|---|---|---|",
+        "| Harness | Tools | Success | p50 ms | p95 ms | Overhead vs baseline p50 / p95 ms | Tokens in / out (mean) | Peak concurrent tool calls |",
+        "|---|---|---|---|---|---|---|---|",
     ]
-    for row in b["summary"]:
+    for mode, rows in b["summary"].items():
+        for row in rows:
+            lines.append(
+                f"| {row['harness']} | {mode} | {row['success_rate']:.0%} | {row['p50_ms']:.0f} | "
+                f"{row['p95_ms']:.0f} | {row['overhead_p50_ms']:+.0f} / {row['overhead_p95_ms']:+.0f} | "
+                f"{row['mean_input_tokens']} / {row['mean_output_tokens']} | {row['peak_tool_concurrency']} |"
+            )
+    gain = b["parallel_gain"]
+    tasks = ", ".join(f"`{task}`" for task in gain[0]["tasks"]) if gain else "none"
+    lines += [
+        "",
+        f"Parallel tool calls, on the tasks that ask for several calls in one turn ({tasks}); "
+        "median run time per harness, same runs as above:",
+        "",
+        "| Harness | One at a time p50 ms | Concurrent p50 ms | Saved ms |",
+        "|---|---|---|---|",
+    ]
+    for row in gain:
         lines.append(
-            f"| {row['harness']} | {row['success_rate']:.0%} | {row['p50_ms']:.0f} | "
-            f"{row['p95_ms']:.0f} | {row['overhead_p50_ms']:+.0f} / {row['overhead_p95_ms']:+.0f} | "
-            f"{row['mean_input_tokens']} / {row['mean_output_tokens']} |"
+            f"| {row['harness']} | {row['sequential_p50_ms']:.0f} | {row['parallel_p50_ms']:.0f} | "
+            f"{row['saved_ms']:+.0f} |"
         )
     lines.append(END)
     return "\n".join(lines)

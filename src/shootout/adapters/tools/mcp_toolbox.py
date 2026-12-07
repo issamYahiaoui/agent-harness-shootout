@@ -31,6 +31,7 @@ class McpToolBox(ToolBox):
                     name=tool.name,
                     description=tool.description or "",
                     parameters=cast(dict[str, JsonValue], tool.input_schema),
+                    read_only=bool(tool.annotations and tool.annotations.read_only_hint),
                 )
                 for tool in tools
             ]

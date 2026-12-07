@@ -1,5 +1,8 @@
 """Integration test for the tool adapters: FastMCP server, MCP client and fixture HTTP server."""
 
+import time
+
+from shootout.adapters.tools.delayed import DelayedToolEnvironment
 from shootout.adapters.tools.mcp_toolbox import McpToolEnvironment
 
 
@@ -9,6 +12,7 @@ async def test_lists_the_five_tools_with_json_schemas(tool_env: McpToolEnvironme
     assert sorted(specs) == ["calculator", "fetch", "notebook_read", "notebook_write", "search"]
     assert specs["calculator"].parameters["required"] == ["expression"]
     assert specs["search"].description.startswith("Search the internal company documents")
+    assert sorted(n for n, s in specs.items() if not s.read_only) == ["notebook_write"]
 
 
 async def test_calculator_and_search(tool_env: McpToolEnvironment) -> None:
@@ -54,3 +58,15 @@ async def test_unknown_tool_is_an_error_outcome(tool_env: McpToolEnvironment) ->
     async with tool_env.open() as tools:
         outcome = await tools.call("delete_everything", {})
     assert outcome.error is not None
+
+
+async def test_delayed_environment_adds_its_delay_to_every_call(
+    tool_env: McpToolEnvironment,
+) -> None:
+    async with DelayedToolEnvironment(tool_env, 0.05).open() as tools:
+        started = time.monotonic()
+        outcome = await tools.call("calculator", {"expression": "2 + 2"})
+        elapsed = time.monotonic() - started
+        assert len(await tools.specs()) == 5
+    assert outcome.result == 4
+    assert elapsed >= 0.05

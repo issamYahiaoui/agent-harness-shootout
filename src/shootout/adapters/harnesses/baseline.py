@@ -6,6 +6,8 @@ readable. The whole loop is:
 1. Send the system prompt, the task and the tool list to the model.
 2. If the model answers in text, that is the final answer. Stop.
 3. Otherwise run each requested tool, append the results, and go back to 1.
+   Tools run one at a time in the model's order, or all at once with `ToolExecution.PARALLEL`;
+   either way the results go back in the model's order.
 
 Around that loop sit three guards:
 
@@ -15,6 +17,7 @@ Around that loop sit three guards:
   tool exchanges are dropped, whole, so no tool result loses the call it answers.
 """
 
+import asyncio
 import json
 import time
 from collections.abc import Sequence
@@ -22,8 +25,8 @@ from typing import override
 
 from shootout.application.ports import AgentHarness, ChatModel, ModelSource, ToolBox, ToolOutcome
 from shootout.application.recorder import Clock, RecordingToolBox, RunRecorder, run_within_limits
-from shootout.domain.messages import Message, Role, ToolSpec
-from shootout.domain.task import Limits, Task
+from shootout.domain.messages import Message, Role, ToolCall, ToolSpec
+from shootout.domain.task import Limits, Task, ToolExecution
 from shootout.domain.trajectory import RunResult
 
 SYSTEM_PROMPT = (
@@ -39,10 +42,12 @@ class BaselineHarness(AgentHarness):
     def __init__(
         self,
         models: ModelSource,
+        tool_execution: ToolExecution = ToolExecution.SEQUENTIAL,
         context_budget_chars: int = DEFAULT_CONTEXT_BUDGET_CHARS,
         clock: Clock = time.monotonic,
     ) -> None:
         self._models = models
+        self._tool_execution = tool_execution
         self._context_budget_chars = context_budget_chars
         self._clock = clock
 
@@ -76,10 +81,14 @@ class BaselineHarness(AgentHarness):
             messages.append(Message(Role.ASSISTANT, response.text, response.tool_calls))
             if response.is_final:
                 return response.text
-            # Tools run one at a time, in the order requested, so the trajectory is stable.
-            for call in response.tool_calls:
-                outcome = await tools.call(call.name, call.arguments)
+            outcomes = await self._run_tools(tools, response.tool_calls)
+            for call, outcome in zip(response.tool_calls, outcomes, strict=True):
                 messages.append(Message(Role.TOOL, render_outcome(outcome), tool_call_id=call.id))
+
+    async def _run_tools(self, tools: ToolBox, calls: Sequence[ToolCall]) -> list[ToolOutcome]:
+        if self._tool_execution is ToolExecution.PARALLEL:
+            return list(await asyncio.gather(*(tools.call(c.name, c.arguments) for c in calls)))
+        return [await tools.call(c.name, c.arguments) for c in calls]
 
 
 def render_outcome(outcome: ToolOutcome) -> str:

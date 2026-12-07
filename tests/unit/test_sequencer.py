@@ -1,6 +1,7 @@
 import asyncio
 
 from shootout.application.sequencer import TurnSequencer
+from shootout.domain.task import ToolExecution
 
 
 async def test_calls_run_in_announced_order_even_when_started_backwards() -> None:
@@ -34,3 +35,21 @@ async def test_identical_keys_take_successive_positions() -> None:
 
     await asyncio.gather(call(1), call(2))
     assert finished == [1, 2]
+
+
+async def test_parallel_execution_lets_every_call_through_at_once() -> None:
+    sequencer = TurnSequencer(ToolExecution.PARALLEL)
+    sequencer.expect(["a", "b"])
+    running = 0
+    peak = 0
+
+    async def call(call_id: str) -> None:
+        nonlocal running, peak
+        async with sequencer.turn_of(call_id):
+            running += 1
+            peak = max(peak, running)
+            await asyncio.sleep(0.01)
+            running -= 1
+
+    await asyncio.gather(call("b"), call("a"))
+    assert peak == 2

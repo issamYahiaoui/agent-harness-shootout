@@ -36,6 +36,8 @@ class ToolSpec:
     name: str
     description: str
     parameters: dict[str, JsonValue]
+    read_only: bool = False
+    """The tool changes nothing (MCP `readOnlyHint`), so calls to it may safely overlap."""
 
 
 @dataclass(frozen=True, slots=True)

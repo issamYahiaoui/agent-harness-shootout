@@ -23,6 +23,15 @@ def test_runs_the_suite_and_writes_c1_trajectories(
     assert len(document["steps"]) == 6
 
 
+def test_parallel_tools_runs_every_harness_through_the_suite(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert main(["run", "--parallel-tools", "--task", "open-orders-audit"]) == 0
+    report = capsys.readouterr().out
+    assert "5/5 passed" in report
+    assert "overlap" in report
+
+
 def test_reports_failures_with_exit_code(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["run", "--task", "open-orders-audit", "--max-turns", "2"]) == 1
     assert "step_limit" in capsys.readouterr().out

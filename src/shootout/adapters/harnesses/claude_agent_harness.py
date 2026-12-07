@@ -6,8 +6,10 @@ C4, ADR 0002). Tools are in-process SDK MCP tools built from the MCP tool specs;
 built-in tools (Bash, Read, Edit, ...) are switched off. Each run gets its own empty config
 and working directory, so nothing from the host's Claude Code setup leaks in.
 
-The CLI may run the tool calls of one turn concurrently; a `TurnSequencer` keyed on tool name
-and arguments keeps the trajectory in the model's order.
+The CLI runs the calls of one turn concurrently when the tools are marked read-only, which the
+adapter passes on from the MCP `readOnlyHint`. With `ToolExecution.SEQUENTIAL` a
+`TurnSequencer` keyed on tool name and arguments runs them one at a time in the model's order;
+with `PARALLEL` they run as the CLI sends them.
 """
 
 import json
@@ -21,6 +23,7 @@ from claude_agent_sdk import (
     ResultMessage,
     SdkMcpTool,
     TextBlock,
+    ToolAnnotations,
     create_sdk_mcp_server,
     query,
 )
@@ -31,7 +34,7 @@ from shootout.application.ports import AgentHarness, ChatModel, ModelSource, Too
 from shootout.application.recorder import Clock, RecordingToolBox, RunRecorder, run_within_limits
 from shootout.application.sequencer import TurnSequencer
 from shootout.domain.messages import Message, ModelResponse, ToolSpec
-from shootout.domain.task import Limits, Task
+from shootout.domain.task import Limits, Task, ToolExecution
 from shootout.domain.trajectory import JsonValue, RunResult
 
 SERVER_NAME = "shootout"
@@ -39,8 +42,14 @@ TOOL_PREFIX = f"mcp__{SERVER_NAME}__"
 
 
 class ClaudeAgentHarness(AgentHarness):
-    def __init__(self, models: ModelSource, clock: Clock = time.monotonic) -> None:
+    def __init__(
+        self,
+        models: ModelSource,
+        tool_execution: ToolExecution = ToolExecution.SEQUENTIAL,
+        clock: Clock = time.monotonic,
+    ) -> None:
         self._models = models
+        self._tool_execution = tool_execution
         self._clock = clock
 
     @property
@@ -61,7 +70,7 @@ class ClaudeAgentHarness(AgentHarness):
         self, task: Task, model: ChatModel, tools: ToolBox, recorder: RunRecorder
     ) -> str:
         specs = await tools.specs()
-        sequencer = TurnSequencer()
+        sequencer = TurnSequencer(self._tool_execution)
         bridge = _Bridge(model, recorder, sequencer)
         async with serve_messages_endpoint(bridge.respond, TOOL_PREFIX) as base_url:
             # The CLI can still be writing to its config dir as it exits; a leftover file
@@ -145,4 +154,5 @@ def _tool(spec: ToolSpec, tools: ToolBox, sequencer: TurnSequencer) -> SdkMcpToo
         return {"content": [{"type": "text", "text": text}]}
 
     schema = cast(dict[str, Any], spec.parameters)
-    return SdkMcpTool(spec.name, spec.description, schema, handler)
+    annotations = ToolAnnotations(read_only_hint=spec.read_only)
+    return SdkMcpTool(spec.name, spec.description, schema, handler, annotations)
