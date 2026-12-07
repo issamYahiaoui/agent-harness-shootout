@@ -2,9 +2,9 @@
 
 The agent node translates LangChain messages into the project's `ChatModel` port and back,
 so every harness drives the same model. Tools are LangChain `StructuredTool`s built from the
-MCP tool specs. The tools node runs the calls of one turn in the order the model asked for
-them (LangGraph's prebuilt `ToolNode` runs them concurrently, which would make the recorded
-trajectory order depend on timing).
+MCP tool specs. With `ToolExecution.PARALLEL` the tools node is LangGraph's prebuilt `ToolNode`,
+which runs the calls of one turn concurrently. With `SEQUENTIAL` it is a small node that runs
+them one at a time in the order the model asked for them, so trajectories never depend on timing.
 """
 
 import time
@@ -25,18 +25,25 @@ from langgraph.graph import (  # pyright: ignore[reportMissingTypeStubs]
     MessagesState,
     StateGraph,
 )
+from langgraph.prebuilt import ToolNode  # pyright: ignore[reportMissingTypeStubs]
 
 from shootout.adapters.harnesses.baseline import SYSTEM_PROMPT, render_outcome
 from shootout.application.ports import AgentHarness, ChatModel, ModelSource, ToolBox
 from shootout.application.recorder import Clock, RecordingToolBox, RunRecorder, run_within_limits
 from shootout.domain.messages import Message, ModelResponse, Role, ToolCall, ToolSpec
-from shootout.domain.task import Limits, Task
+from shootout.domain.task import Limits, Task, ToolExecution
 from shootout.domain.trajectory import JsonValue, RunResult
 
 
 class LangGraphHarness(AgentHarness):
-    def __init__(self, models: ModelSource, clock: Clock = time.monotonic) -> None:
+    def __init__(
+        self,
+        models: ModelSource,
+        tool_execution: ToolExecution = ToolExecution.SEQUENTIAL,
+        clock: Clock = time.monotonic,
+    ) -> None:
         self._models = models
+        self._tool_execution = tool_execution
         self._clock = clock
 
     @property
@@ -52,7 +59,7 @@ class LangGraphHarness(AgentHarness):
 
         async def body() -> str:
             specs = await recording_tools.specs()
-            graph = build_graph(model, specs, recording_tools, recorder)
+            graph = build_graph(model, specs, recording_tools, recorder, self._tool_execution)
             # Two graph steps per model turn; the recorder's turn limit always trips first.
             config = {"recursion_limit": 2 * limits.max_turns + 5}
             state = await graph.ainvoke(
@@ -66,7 +73,11 @@ class LangGraphHarness(AgentHarness):
 
 
 def build_graph(
-    model: ChatModel, specs: list[ToolSpec], tools: ToolBox, recorder: RunRecorder
+    model: ChatModel,
+    specs: list[ToolSpec],
+    tools: ToolBox,
+    recorder: RunRecorder,
+    tool_execution: ToolExecution = ToolExecution.SEQUENTIAL,
 ) -> Any:  # the compiled graph's generic type is not useful here
     by_name = {spec.name: _tool(spec, tools) for spec in specs}
 
@@ -90,7 +101,10 @@ def build_graph(
 
     graph = StateGraph(MessagesState)
     graph.add_node("agent", agent)  # pyright: ignore[reportUnknownMemberType]
-    graph.add_node("tools", run_tools)  # pyright: ignore[reportUnknownMemberType]
+    if tool_execution is ToolExecution.PARALLEL:
+        graph.add_node("tools", ToolNode(list(by_name.values())))  # pyright: ignore[reportUnknownMemberType]
+    else:
+        graph.add_node("tools", run_tools)  # pyright: ignore[reportUnknownMemberType]
     graph.add_edge(START, "agent")
     graph.add_conditional_edges("agent", next_node, ["tools", END])
     graph.add_edge("tools", "agent")

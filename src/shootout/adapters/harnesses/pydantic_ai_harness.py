@@ -5,8 +5,9 @@ messages into the project's `ChatModel` port and back. That keeps the scripted f
 real provider behind the port) identical across harnesses, so differences in the results come
 from the agent loop, not from the provider client.
 
-Tools are registered with `Tool.from_schema` from the MCP tool specs. Each tool is marked
-`sequential`, so calls requested in one turn run in the order the model asked for them.
+Tools are registered with `Tool.from_schema` from the MCP tool specs. Pydantic AI runs the tool
+calls of one turn concurrently by default; with `ToolExecution.SEQUENTIAL` each tool is marked
+`sequential`, so the calls run one at a time in the order the model asked for them.
 """
 
 import time
@@ -23,7 +24,7 @@ from shootout.adapters.harnesses.baseline import SYSTEM_PROMPT, render_outcome
 from shootout.application.ports import AgentHarness, ChatModel, ModelSource, ToolBox
 from shootout.application.recorder import Clock, RecordingToolBox, RunRecorder, run_within_limits
 from shootout.domain.messages import Message, ModelResponse, Role, ToolCall, ToolSpec
-from shootout.domain.task import Limits, Task
+from shootout.domain.task import Limits, Task, ToolExecution
 from shootout.domain.trajectory import JsonValue, RunResult, Usage
 
 # The shootout owns its terminal output (the CLI report); Pydantic AI's first-run banner
@@ -32,8 +33,14 @@ pydantic_ai.BANNER_ENABLED = False
 
 
 class PydanticAIHarness(AgentHarness):
-    def __init__(self, models: ModelSource, clock: Clock = time.monotonic) -> None:
+    def __init__(
+        self,
+        models: ModelSource,
+        tool_execution: ToolExecution = ToolExecution.SEQUENTIAL,
+        clock: Clock = time.monotonic,
+    ) -> None:
         self._models = models
+        self._sequential = tool_execution is ToolExecution.SEQUENTIAL
         self._clock = clock
 
     @property
@@ -52,7 +59,7 @@ class PydanticAIHarness(AgentHarness):
             agent = Agent[object, str](
                 FunctionModel(_model_function(model, specs, recorder), model_name=model.name),
                 instructions=SYSTEM_PROMPT,
-                tools=[_tool(spec, recording_tools) for spec in specs],
+                tools=[_tool(spec, recording_tools, self._sequential) for spec in specs],
                 output_type=str,
             )
             result = await agent.run(task.prompt)
@@ -61,7 +68,7 @@ class PydanticAIHarness(AgentHarness):
         return await run_within_limits(recorder, body)
 
 
-def _tool(spec: ToolSpec, tools: ToolBox) -> Tool[object]:
+def _tool(spec: ToolSpec, tools: ToolBox, sequential: bool) -> Tool[object]:
     async def call(**arguments: JsonValue) -> str:
         return render_outcome(await tools.call(spec.name, arguments))
 
@@ -70,7 +77,7 @@ def _tool(spec: ToolSpec, tools: ToolBox) -> Tool[object]:
         name=spec.name,
         description=spec.description,
         json_schema=cast(dict[str, Any], spec.parameters),
-        sequential=True,
+        sequential=sequential,
     )
 
 

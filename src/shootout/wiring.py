@@ -31,6 +31,7 @@ from shootout.application.ports import (
     ToolEnvironment,
 )
 from shootout.domain.errors import UnknownModelError
+from shootout.domain.task import ToolExecution
 from shootout.settings import Settings
 from shootout.suite.scripts import SCRIPTS
 
@@ -46,13 +47,14 @@ class Wiring:
     observer: RunObserver = field(default_factory=NoRunObserver)
     providers: Providers | None = None
     decorate: Callable[[AgentHarness], AgentHarness] = lambda harness: harness
+    tool_execution: ToolExecution = ToolExecution.SEQUENTIAL
 
     def harness_for(self, name: str, model: str | None = None) -> AgentHarness:
         kind = model or self.default_model
         source = self.models.get(kind)
         if source is None:
             raise UnknownModelError(kind, sorted(self.models))
-        return self.decorate(create_harness(name, source))
+        return self.decorate(create_harness(name, source, self.tool_execution))
 
     def close(self) -> None:
         if self.providers is not None:
@@ -80,7 +82,12 @@ def model_source(settings: Settings) -> ModelSource:
     )
 
 
-def wire(settings: Settings, models: ModelSource, fixture_base_url: str) -> Wiring:
+def wire(
+    settings: Settings,
+    models: ModelSource,
+    fixture_base_url: str,
+    tool_execution: ToolExecution = ToolExecution.SEQUENTIAL,
+) -> Wiring:
     """`models` is the configured model; the scripted fake is always available beside it, so a
     public demo can pin a run to it and spend no tokens."""
     available: dict[str, ModelSource] = {
@@ -92,7 +99,7 @@ def wire(settings: Settings, models: ModelSource, fixture_base_url: str) -> Wiri
     if not endpoint or not collector_reachable(endpoint):
         if endpoint:
             log.info("telemetry off: no collector at %s", endpoint)
-        return Wiring(available, settings.model, tools)
+        return Wiring(available, settings.model, tools, tool_execution=tool_execution)
     providers, instruments = start_otlp(endpoint, "shootout", settings.git_commit)
     log.info("telemetry on: exporting OTLP to %s", endpoint)
     return Wiring(
@@ -102,6 +109,7 @@ def wire(settings: Settings, models: ModelSource, fixture_base_url: str) -> Wiri
         observer=OtelRunObserver(instruments),
         providers=providers,
         decorate=lambda harness: TracedHarness(harness, instruments),
+        tool_execution=tool_execution,
     )
 
 

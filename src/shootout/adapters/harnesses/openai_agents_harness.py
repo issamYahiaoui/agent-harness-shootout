@@ -2,8 +2,9 @@
 
 The agent's model is a `Model` implementation that translates the SDK's Responses-format
 input items into the project's `ChatModel` port and back (ADR 0002). Tools are `FunctionTool`s
-built from the MCP tool specs. The SDK starts all tool calls of a turn concurrently, so each
-call waits its turn through a `TurnSequencer` and the trajectory keeps the model's order.
+built from the MCP tool specs. The SDK starts all tool calls of a turn concurrently. With
+`ToolExecution.SEQUENTIAL` each call waits its turn through a `TurnSequencer`, so the calls run
+one at a time in the model's order; with `PARALLEL` they run as the SDK starts them.
 
 Tracing to the OpenAI platform is disabled; telemetry goes through OpenTelemetry.
 """
@@ -45,14 +46,20 @@ from shootout.application.recorder import Clock, RecordingToolBox, RunRecorder, 
 from shootout.application.sequencer import TurnSequencer
 from shootout.domain import messages as domain
 from shootout.domain.messages import Message, Role, ToolCall, ToolSpec
-from shootout.domain.task import Limits, Task
+from shootout.domain.task import Limits, Task, ToolExecution
 from shootout.domain.trajectory import JsonValue
 from shootout.domain.trajectory import RunResult as ShootoutRunResult
 
 
 class OpenAIAgentsHarness(AgentHarness):
-    def __init__(self, models: ModelSource, clock: Clock = time.monotonic) -> None:
+    def __init__(
+        self,
+        models: ModelSource,
+        tool_execution: ToolExecution = ToolExecution.SEQUENTIAL,
+        clock: Clock = time.monotonic,
+    ) -> None:
         self._models = models
+        self._tool_execution = tool_execution
         self._clock = clock
 
     @property
@@ -68,7 +75,7 @@ class OpenAIAgentsHarness(AgentHarness):
 
         async def body() -> str:
             specs = await recording_tools.specs()
-            sequencer = TurnSequencer()
+            sequencer = TurnSequencer(self._tool_execution)
             agent = Agent[None](
                 name="shootout",
                 instructions=SYSTEM_PROMPT,

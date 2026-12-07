@@ -9,8 +9,9 @@ from shootout.adapters.harnesses.openai_agents_harness import OpenAIAgentsHarnes
 from shootout.adapters.harnesses.pydantic_ai_harness import PydanticAIHarness
 from shootout.application.ports import AgentHarness, ModelSource
 from shootout.domain.errors import UnknownHarnessError
+from shootout.domain.task import ToolExecution
 
-type HarnessFactory = Callable[[ModelSource], AgentHarness]
+type HarnessFactory = Callable[[ModelSource, ToolExecution], AgentHarness]
 
 HARNESSES: dict[str, HarnessFactory] = {
     "baseline": BaselineHarness,
@@ -25,9 +26,11 @@ def harness_names() -> list[str]:
     return sorted(HARNESSES)
 
 
-def create_harness(name: str, models: ModelSource) -> AgentHarness:
+def create_harness(
+    name: str, models: ModelSource, tool_execution: ToolExecution = ToolExecution.SEQUENTIAL
+) -> AgentHarness:
     try:
         factory = HARNESSES[name]
     except KeyError:
         raise UnknownHarnessError(name, harness_names()) from None
-    return factory(models)
+    return factory(models, tool_execution)

@@ -5,15 +5,21 @@ make trajectories depend on timing, so their adapters wrap each call in `turn_of
 a call waits until every call listed before it in the same turn has finished. The key is the
 call id when the SDK passes it to the tool, or the tool name and arguments when it does not;
 identical keys in one turn take their positions first come, first served.
+
+Built for `ToolExecution.PARALLEL`, the sequencer lets every call through at once, so the
+adapter keeps one code path and the SDK's own concurrency is what gets measured.
 """
 
 import asyncio
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
 
+from shootout.domain.task import ToolExecution
+
 
 class TurnSequencer:
-    def __init__(self) -> None:
+    def __init__(self, execution: ToolExecution = ToolExecution.SEQUENTIAL) -> None:
+        self._parallel = execution is ToolExecution.PARALLEL
         self._order: list[str | None] = []
         self._done = 0
         self._changed = asyncio.Condition()
@@ -25,7 +31,7 @@ class TurnSequencer:
 
     @asynccontextmanager
     async def turn_of(self, key: str) -> AsyncGenerator[None]:
-        if key not in self._order:  # not announced: nothing to order against
+        if self._parallel or key not in self._order:  # nothing to wait for
             yield
             return
         position = self._order.index(key)

@@ -1,6 +1,7 @@
 """A benchmark task and the limits a run must respect."""
 
 from dataclasses import dataclass
+from enum import StrEnum
 
 from shootout.domain.checkers import Checker
 
@@ -30,3 +31,15 @@ class Limits:
             raise ValueError("max_turns must be at least 1")
         if self.timeout_s <= 0:
             raise ValueError("timeout_s must be positive")
+
+
+class ToolExecution(StrEnum):
+    """How a harness runs the tool calls the model asks for in one turn.
+
+    `sequential` runs them one at a time in the model's order, so trajectories are identical
+    from run to run. `parallel` lets each harness run them the way its SDK does by default,
+    so the benchmark can show what that concurrency is worth.
+    """
+
+    SEQUENTIAL = "sequential"
+    PARALLEL = "parallel"

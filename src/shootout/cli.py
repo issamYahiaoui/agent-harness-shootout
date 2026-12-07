@@ -25,7 +25,8 @@ from shootout.application.run_service import RunService
 from shootout.application.run_tasks import RunTasks, ScoredRun
 from shootout.domain.errors import ShootoutError
 from shootout.domain.scoring import Standing, leaderboard
-from shootout.domain.task import Limits, Task
+from shootout.domain.task import Limits, Task, ToolExecution
+from shootout.domain.trajectory import peak_concurrency
 from shootout.settings import Settings
 from shootout.suite.tasks import TASKS, get_task
 from shootout.wiring import Wiring, model_source, wire
@@ -69,6 +70,12 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--timeout", type=float, default=Limits().timeout_s, help="seconds per run")
     run.add_argument("--out", type=Path, help="write each run as a C1 trajectory JSON file here")
     run.add_argument("--store", action="store_true", help="also save runs to the database")
+    run.add_argument(
+        "--parallel-tools",
+        action="store_true",
+        help="let harnesses run the tool calls of one turn concurrently, as their SDK does "
+        "by default (default: one at a time, in the model's order)",
+    )
     db = commands.add_parser("db", help="database commands")
     db.add_argument("action", choices=["upgrade"], help="apply all migrations")
     serve = commands.add_parser("serve", help="run the HTTP API")
@@ -86,7 +93,8 @@ async def _run(args: argparse.Namespace) -> int:
     limits = Limits(max_turns=args.max_turns, timeout_s=args.timeout)
     settings = Settings()
     with serve_fixtures(FIXTURES / "http") as base_url:
-        wiring = wire(settings, model_source(settings), base_url)
+        execution = ToolExecution.PARALLEL if args.parallel_tools else ToolExecution.SEQUENTIAL
+        wiring = wire(settings, model_source(settings), base_url, execution)
         try:
             if args.store:
                 runs = await _run_and_store(settings, wiring, names, tasks, limits)
@@ -174,7 +182,7 @@ def _print_tasks() -> None:
 
 def _print_report(runs: Sequence[ScoredRun]) -> None:
     header = f"{'harness':<12} {'task':<26} {'result':<6} {'stop':<11} {'steps':>5} "
-    header += f"{'tokens in/out':>14} {'ms':>6}"
+    header += f"{'overlap':>7} {'tokens in/out':>14} {'ms':>6}"
     print(header)
     print("-" * len(header))
     for run in runs:
@@ -182,10 +190,12 @@ def _print_report(runs: Sequence[ScoredRun]) -> None:
         tokens = f"{r.usage.input_tokens}/{r.usage.output_tokens}"
         print(
             f"{r.harness:<12} {r.task_id:<26} {'pass' if run.passed else 'FAIL':<6} "
-            f"{r.stop_reason.value:<11} {len(r.steps):>5} {tokens:>14} {r.duration_ms:>6}"
+            f"{r.stop_reason.value:<11} {len(r.steps):>5} {peak_concurrency(r.steps):>7} "
+            f"{tokens:>14} {r.duration_ms:>6}"
         )
     passed = sum(run.passed for run in runs)
-    print(f"\n{passed}/{len(runs)} passed")
+    print("\noverlap: the most tool calls that ran at the same time in the run")
+    print(f"{passed}/{len(runs)} passed")
 
 
 def _write_trajectories(directory: Path, runs: Sequence[ScoredRun]) -> None:
