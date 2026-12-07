@@ -5,12 +5,15 @@ from typing import Annotated, Any
 import httpx
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
+from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from shootout.adapters.tools.calculator import CalculatorError, evaluate, tidy
 from shootout.adapters.tools.search import Document, search
 
 _FETCH_TIMEOUT_S = 5.0
+READ_ONLY = ToolAnnotations(read_only_hint=True)
+"""Tools that change nothing say so, so a harness may run several of them at once."""
 
 
 def build_tool_server(documents: list[Document], fetch_base_url: str) -> FastMCP:
@@ -18,7 +21,7 @@ def build_tool_server(documents: list[Document], fetch_base_url: str) -> FastMCP
     mcp = FastMCP("shootout-tools")
     notebook: dict[str, str] = {}
 
-    @mcp.tool
+    @mcp.tool(annotations=READ_ONLY)
     def calculator(
         expression: Annotated[str, Field(description="Arithmetic, e.g. '(2 + 3) * 4.5'")],
     ) -> int | float:
@@ -28,7 +31,7 @@ def build_tool_server(documents: list[Document], fetch_base_url: str) -> FastMCP
         except CalculatorError as exc:
             raise ToolError(str(exc)) from exc
 
-    @mcp.tool(name="search")
+    @mcp.tool(name="search", annotations=READ_ONLY)
     def search_documents(
         query: Annotated[str, Field(description="Keywords to look for")],
         limit: Annotated[int, Field(ge=1, le=10)] = 3,
@@ -39,7 +42,7 @@ def build_tool_server(documents: list[Document], fetch_base_url: str) -> FastMCP
             for doc in search(documents, query, limit)
         ]
 
-    @mcp.tool
+    @mcp.tool(annotations=READ_ONLY)
     async def fetch(
         path: Annotated[str, Field(description="Path on the internal API, e.g. '/orders/A1'")],
     ) -> dict[str, Any]:
@@ -62,7 +65,7 @@ def build_tool_server(documents: list[Document], fetch_base_url: str) -> FastMCP
         notebook[key] = text
         return f"saved {key}"
 
-    @mcp.tool
+    @mcp.tool(annotations=READ_ONLY)
     def notebook_read(key: Annotated[str, Field(min_length=1)]) -> str:
         """Read the text saved under a key in the notebook."""
         if key not in notebook:
