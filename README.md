@@ -116,6 +116,8 @@ flowchart LR
   port (Pydantic AI `FunctionModel`, a LangGraph node, an Agents SDK `Model`, and for the
   Claude Agent SDK a local Messages API endpoint the CLI is pointed at). The scripted fake plays
   the model; tools still run for real. [ADR 0002](docs/adr/0002-sdks-drive-the-model-port.md).
+  The port can stream (`ChatModel.stream`: text and tool-call deltas, then the whole turn); the
+  baseline and Pydantic AI read it that way. [ADR 0009](docs/adr/0009-streaming-model-port.md).
 - **Same limits everywhere.** The step limit counts model requests and the timeout bounds the
   whole run, enforced by shared code every adapter calls. One contract suite
   (`tests/contract/`) runs against every registered harness. [ADR 0001](docs/adr/0001-shared-limits-and-recording.md).
@@ -129,8 +131,8 @@ flowchart LR
   Optional quotas (rate limit, monthly token budget) answer `429`. [ADR 0006](docs/adr/0006-quotas-in-the-database.md).
 - **Telemetry.** `docker compose --profile obs up` adds Grafana and an OTLP collector
   (`grafana/otel-lgtm`); each run is one trace (`invoke_agent`, `chat`, `execute_tool` spans,
-  GenAI semantic conventions v0.1.0), with metrics and a `gen_ai.evaluation.result` event per
-  run carrying the git commit. Dashboard: [`ops/grafana/dashboards/shootout.json`](ops/grafana/dashboards/shootout.json),
+  GenAI semantic conventions v0.1.0), with metrics (including time to first chunk for streamed
+  model calls) and a `gen_ai.evaluation.result` event per run carrying the git commit. Dashboard: [`ops/grafana/dashboards/shootout.json`](ops/grafana/dashboards/shootout.json),
   at http://localhost:3001. [ADR 0004](docs/adr/0004-telemetry-at-the-ports.md).
 
 ### Adding a harness
@@ -267,8 +269,9 @@ the leaderboard from them: `uv run shootout leaderboard` (add `--json leaderboar
   are about the harness. The price: success rate on the fake says the harness can execute a
   correct plan, not that it helps a real model find one.
 - **Bridges instead of vendor clients.** Driving every SDK through the same port is what makes
-  the comparison fair, but it bypasses each SDK's HTTP client, retries and streaming. Those are
-  real costs in production that this repo does not measure.
+  the comparison fair, but it bypasses each SDK's HTTP client, retries and streaming client.
+  Those are real costs in production that this repo does not measure. Time to first chunk is
+  measured at the port instead, the same way for every provider.
 - **Tool calls run one at a time by default.** All four SDKs here can run the tool calls of a
   turn concurrently. By default adapters hold each call until the earlier ones finish, so
   trajectories are identical from run to run. `--parallel-tools` lets each SDK run them its own
@@ -291,7 +294,9 @@ the leaderboard from them: `uv run shootout leaderboard` (add `--json leaderboar
 
 - To pick a model, or to measure how well an agent reasons: by default the fake model does the
   reasoning, and the real-model mode runs only ten small tasks.
-- To measure provider latency, streaming or retry behaviour: the bridges skip the vendor clients.
+- To measure provider latency, retry behaviour or an SDK's own streaming: the bridges skip the
+  vendor clients. Time to first chunk is measured only at the port, for the baseline and
+  Pydantic AI.
 - For long-horizon tasks, sub-agents or code execution: out of scope; the tasks are 1 to 6 tool
   calls.
 - In production: this is a benchmark and a teaching repo; the baseline loop

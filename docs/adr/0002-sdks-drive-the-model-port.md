@@ -15,7 +15,8 @@ Agent SDK talks to the Anthropic Messages API through the Claude Code CLI.
 Each SDK adapter hands its SDK a thin model bridge that converts the SDK's message history
 into provider-neutral `Message`s, calls the `ChatModel` port, and converts the response back:
 
-- Pydantic AI: `FunctionModel` with a function that calls the port.
+- Pydantic AI: `FunctionModel` with a function that calls the port (since ADR 0009, a stream
+  function that reads `ChatModel.stream`).
 - LangGraph: the agent node calls the port directly.
 - OpenAI Agents SDK: a `Model` implementation that calls the port.
 - Claude Agent SDK: the CLI is pointed (contract C4, `ANTHROPIC_BASE_URL`) at a local
