@@ -1,13 +1,13 @@
 """Ports: the interfaces the use cases need. Adapters implement them."""
 
 from abc import ABC, abstractmethod
-from collections.abc import Sequence
+from collections.abc import AsyncGenerator, Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol, override
 
-from shootout.domain.messages import Message, ModelResponse, ToolSpec
+from shootout.domain.messages import Message, ModelResponse, StreamEvent, ToolSpec
 from shootout.domain.scoring import RunRecord, ScoredRun
 from shootout.domain.task import Limits, Task
 from shootout.domain.trajectory import JsonValue, RunResult
@@ -38,7 +38,7 @@ class ToolEnvironment(ABC):
 
 
 class ChatModel(ABC):
-    """One chat completion per call. Every LLM call in the project goes through this port."""
+    """One chat completion per call, whole or streamed. Every LLM call goes through this port."""
 
     @property
     @abstractmethod
@@ -53,6 +53,15 @@ class ChatModel(ABC):
     async def complete(
         self, messages: Sequence[Message], tools: Sequence[ToolSpec]
     ) -> ModelResponse: ...
+
+    @abstractmethod
+    def stream(
+        self, messages: Sequence[Message], tools: Sequence[ToolSpec]
+    ) -> AsyncGenerator[StreamEvent]:
+        """The same turn as `complete`, while it is written: deltas, then the `ModelResponse`.
+
+        The response is always the last item, and the only one with usage and parsed tool calls.
+        """
 
 
 class ModelSource(ABC):

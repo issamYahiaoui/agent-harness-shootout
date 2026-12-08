@@ -8,8 +8,8 @@ never recorded.
 
 import socket
 import time
-from collections.abc import AsyncGenerator, Sequence
-from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from collections.abc import AsyncGenerator, Mapping, Sequence
+from contextlib import AbstractAsyncContextManager, aclosing, asynccontextmanager
 from dataclasses import dataclass
 from typing import override
 from urllib.parse import urlparse
@@ -28,7 +28,7 @@ from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
-from opentelemetry.trace import SpanKind, Status, StatusCode, Tracer
+from opentelemetry.trace import Span, SpanKind, Status, StatusCode, Tracer
 
 from shootout.adapters.telemetry import conventions as gen_ai
 from shootout.application.ports import (
@@ -40,7 +40,7 @@ from shootout.application.ports import (
     ToolEnvironment,
     ToolOutcome,
 )
-from shootout.domain.messages import Message, ModelResponse, ToolSpec
+from shootout.domain.messages import Message, ModelResponse, StreamEvent, ToolSpec
 from shootout.domain.scoring import ScoredRun
 from shootout.domain.task import Limits, Task
 from shootout.domain.trajectory import JsonValue, RunResult, StopReason
@@ -53,6 +53,7 @@ class Instruments:
     agent_duration: Histogram
     agent_tool_calls: Histogram
     inference_duration: Histogram
+    time_to_first_chunk: Histogram
     input_tokens: Counter
     output_tokens: Counter
     cache_read_tokens: Counter
@@ -71,6 +72,9 @@ class Instruments:
                 gen_ai.INVOKE_AGENT_TOOL_CALLS, unit="{tool_call}"
             ),
             inference_duration=meter.create_histogram(gen_ai.INFERENCE_DURATION, unit="s"),
+            time_to_first_chunk=meter.create_histogram(
+                gen_ai.INFERENCE_TIME_TO_FIRST_CHUNK, unit="s"
+            ),
             input_tokens=meter.create_counter(gen_ai.INFERENCE_INPUT_TOKENS, unit="{token}"),
             output_tokens=meter.create_counter(gen_ai.INFERENCE_OUTPUT_TOKENS, unit="{token}"),
             cache_read_tokens=meter.create_counter(
@@ -206,7 +210,7 @@ class TracedModelSource(ModelSource):
 
 
 class TracedChatModel(ChatModel):
-    """`chat {model}` per model request, with token usage."""
+    """`chat {model}` per model request, with token usage; streamed, also the first chunk's time."""
 
     def __init__(
         self, inner: ChatModel, instruments: Instruments, parent: otel_context.Context
@@ -229,40 +233,83 @@ class TracedChatModel(ChatModel):
     async def complete(
         self, messages: Sequence[Message], tools: Sequence[ToolSpec]
     ) -> ModelResponse:
-        attributes = {
-            gen_ai.OPERATION_NAME: gen_ai.CHAT,
-            gen_ai.PROVIDER_NAME: self.provider,
-            gen_ai.REQUEST_MODEL: self.name,
-        }
+        attributes = self._attributes()
         with self._i.tracer.start_as_current_span(
             f"{gen_ai.CHAT} {self.name}",
             context=self._parent,
             kind=SpanKind.CLIENT,
-            attributes=attributes,
+            attributes={**attributes, gen_ai.REQUEST_STREAM: False},
         ) as span:
             started = time.monotonic()
             try:
                 response = await self._inner.complete(messages, tools)
             except Exception as exc:
-                failed = {**attributes, gen_ai.ERROR_TYPE: type(exc).__name__}
-                self._i.inference_duration.record(time.monotonic() - started, failed)
+                self._failed(attributes, started, exc)
                 raise
-            self._i.inference_duration.record(time.monotonic() - started, attributes)
-            usage = response.usage
-            span.set_attributes(
-                {
-                    gen_ai.USAGE_INPUT_TOKENS: usage.input_tokens,
-                    gen_ai.USAGE_OUTPUT_TOKENS: usage.output_tokens,
-                    gen_ai.USAGE_CACHE_READ_INPUT_TOKENS: usage.cached_tokens,
-                    gen_ai.RESPONSE_FINISH_REASONS: [
-                        "tool_calls" if response.tool_calls else "stop"
-                    ],
-                }
-            )
-            self._i.input_tokens.add(usage.input_tokens, attributes)
-            self._i.output_tokens.add(usage.output_tokens, attributes)
-            self._i.cache_read_tokens.add(usage.cached_tokens, attributes)
+            self._finished(span, attributes, started, response)
             return response
+
+    @override
+    async def stream(
+        self, messages: Sequence[Message], tools: Sequence[ToolSpec]
+    ) -> AsyncGenerator[StreamEvent]:
+        # Not made the current span: the consumer may resume this generator from another task.
+        attributes = self._attributes()
+        span = self._i.tracer.start_span(
+            f"{gen_ai.CHAT} {self.name}",
+            context=self._parent,
+            kind=SpanKind.CLIENT,
+            attributes={**attributes, gen_ai.REQUEST_STREAM: True},
+        )
+        started = time.monotonic()
+        first_chunk = True
+        try:
+            async with aclosing(self._inner.stream(messages, tools)) as events:
+                async for event in events:
+                    if isinstance(event, ModelResponse):
+                        self._finished(span, attributes, started, event)
+                    elif first_chunk:
+                        first_chunk = False
+                        elapsed = time.monotonic() - started
+                        span.set_attribute(gen_ai.RESPONSE_TIME_TO_FIRST_CHUNK, elapsed)
+                        self._i.time_to_first_chunk.record(elapsed, attributes)
+                    yield event
+        except Exception as exc:
+            self._failed(attributes, started, exc)
+            span.record_exception(exc)
+            span.set_status(Status(StatusCode.ERROR, str(exc)))
+            span.set_attribute(gen_ai.ERROR_TYPE, type(exc).__name__)
+            raise
+        finally:
+            span.end()
+
+    def _attributes(self) -> dict[str, str]:
+        return {
+            gen_ai.OPERATION_NAME: gen_ai.CHAT,
+            gen_ai.PROVIDER_NAME: self.provider,
+            gen_ai.REQUEST_MODEL: self.name,
+        }
+
+    def _failed(self, attributes: Mapping[str, str], started: float, exc: Exception) -> None:
+        failed = {**attributes, gen_ai.ERROR_TYPE: type(exc).__name__}
+        self._i.inference_duration.record(time.monotonic() - started, failed)
+
+    def _finished(
+        self, span: Span, attributes: Mapping[str, str], started: float, response: ModelResponse
+    ) -> None:
+        self._i.inference_duration.record(time.monotonic() - started, attributes)
+        usage = response.usage
+        span.set_attributes(
+            {
+                gen_ai.USAGE_INPUT_TOKENS: usage.input_tokens,
+                gen_ai.USAGE_OUTPUT_TOKENS: usage.output_tokens,
+                gen_ai.USAGE_CACHE_READ_INPUT_TOKENS: usage.cached_tokens,
+                gen_ai.RESPONSE_FINISH_REASONS: ["tool_calls" if response.tool_calls else "stop"],
+            }
+        )
+        self._i.input_tokens.add(usage.input_tokens, attributes)
+        self._i.output_tokens.add(usage.output_tokens, attributes)
+        self._i.cache_read_tokens.add(usage.cached_tokens, attributes)
 
 
 class TracedToolEnvironment(ToolEnvironment):

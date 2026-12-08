@@ -1,12 +1,23 @@
 """A deterministic fake model that plays back a script per task. No network, no keys."""
 
 import asyncio
-from collections.abc import Iterable, Mapping, Sequence
+import json
+import re
+from collections.abc import AsyncGenerator, Iterable, Mapping, Sequence
 from typing import override
 
 from shootout.application.ports import ChatModel, ModelSource
+from shootout.application.streaming import final_response
 from shootout.domain.errors import ScriptExhaustedError
-from shootout.domain.messages import Message, ModelResponse, ToolCall, ToolSpec
+from shootout.domain.messages import (
+    Message,
+    ModelResponse,
+    StreamEvent,
+    TextDelta,
+    ToolCall,
+    ToolCallDelta,
+    ToolSpec,
+)
 from shootout.domain.script import ScriptedTurn
 from shootout.domain.task import Task
 from shootout.domain.trajectory import Usage
@@ -19,6 +30,8 @@ _CHARS_PER_TOKEN = 4
 class ScriptedModel(ChatModel):
     """Returns the next scripted turn on every call, after an optional fixed delay.
 
+    Streamed, the turn arrives as one text delta per word and one delta per tool call, all at
+    once after the delay, so the time to the first chunk is the delay.
     Token counts are estimated as characters / 4 so that usage is stable across runs.
     """
 
@@ -51,6 +64,20 @@ class ScriptedModel(ChatModel):
     async def complete(
         self, messages: Sequence[Message], tools: Sequence[ToolSpec]
     ) -> ModelResponse:
+        return await final_response(self.stream(messages, tools))
+
+    @override
+    async def stream(
+        self, messages: Sequence[Message], tools: Sequence[ToolSpec]
+    ) -> AsyncGenerator[StreamEvent]:
+        response = await self._next_turn(messages)
+        for word in _words(response.text):
+            yield TextDelta(word)
+        for index, call in enumerate(response.tool_calls):
+            yield ToolCallDelta(index, call.id, call.name, json.dumps(call.arguments))
+        yield response
+
+    async def _next_turn(self, messages: Sequence[Message]) -> ModelResponse:
         self.received.append(tuple(messages))
         if self._delay_s:
             await asyncio.sleep(self._delay_s)
@@ -100,3 +127,8 @@ class ScriptedModelSource(ModelSource):
 def _estimate_tokens(texts: Iterable[str]) -> int:
     total = sum(len(text) for text in texts)
     return max(1, total // _CHARS_PER_TOKEN) if total else 0
+
+
+def _words(text: str) -> list[str]:
+    """Each word with the whitespace before it, so the pieces join back to `text`."""
+    return re.findall(r"\s*\S+|\s+$", text)
