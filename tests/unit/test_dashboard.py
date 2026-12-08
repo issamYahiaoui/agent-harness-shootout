@@ -15,6 +15,7 @@ def prometheus_names() -> set[str]:
     histograms = {
         gen_ai.INVOKE_AGENT_DURATION: "_seconds",
         gen_ai.INFERENCE_DURATION: "_seconds",
+        gen_ai.INFERENCE_TIME_TO_FIRST_CHUNK: "_seconds",
         gen_ai.EXECUTE_TOOL_DURATION: "_seconds",
         gen_ai.INVOKE_AGENT_TOOL_CALLS: "",
     }
@@ -43,3 +44,9 @@ def test_every_queried_metric_is_emitted() -> None:
     }
     assert len(queried) >= 8
     assert queried <= prometheus_names(), queried - prometheus_names()
+
+
+def test_time_to_first_chunk_has_a_panel() -> None:
+    dashboard = json.loads(DASHBOARD.read_text(encoding="utf-8"))
+    exprs = " ".join(t["expr"] for p in dashboard["panels"] for t in p.get("targets", []))
+    assert "gen_ai_client_inference_time_to_first_chunk_seconds_bucket" in exprs

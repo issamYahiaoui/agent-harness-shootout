@@ -7,7 +7,7 @@ import pytest
 from opentelemetry.sdk._logs import LoggerProvider
 from opentelemetry.sdk._logs.export import InMemoryLogRecordExporter, SimpleLogRecordProcessor
 from opentelemetry.sdk.metrics import MeterProvider
-from opentelemetry.sdk.metrics.export import InMemoryMetricReader
+from opentelemetry.sdk.metrics.export import HistogramDataPoint, InMemoryMetricReader
 from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
@@ -26,6 +26,7 @@ from shootout.application.run_tasks import RunTasks
 from shootout.domain.task import Limits
 from shootout.suite.scripts import SCRIPTS
 from shootout.suite.tasks import get_task
+from tests.contract.test_openai_compatible_suite import STREAMING
 
 
 @dataclass
@@ -122,3 +123,54 @@ async def test_one_trace_per_run_with_chat_and_tool_spans(
         "gen_ai.execute_tool.duration",
         "shootout.runs",
     } <= names
+
+
+def histogram_points(captured: Captured, name: str) -> list[HistogramDataPoint]:
+    data = captured.metrics.get_metrics_data()
+    assert data is not None
+    return [
+        point
+        for resource in data.resource_metrics
+        for scope in resource.scope_metrics
+        for metric in scope.metrics
+        if metric.name == name
+        for point in metric.data.data_points
+        if isinstance(point, HistogramDataPoint)
+    ]
+
+
+@pytest.mark.parametrize("harness_name", harness_names())
+async def test_streamed_model_calls_report_time_to_first_chunk(
+    harness_name: str, captured: Captured, tool_env: McpToolEnvironment
+) -> None:
+    delay_s = 0.02
+    i = captured.instruments
+    models = TracedModelSource(ScriptedModelSource(SCRIPTS, delay_s=delay_s), i)
+    harness = create_harness(harness_name, models)
+    run = await RunTasks(harness, tool_env, Limits()).run_one(get_task("fetch-calc-order-total"))
+    assert run.passed
+
+    streams = harness_name in STREAMING
+    chats = by_name(captured.spans.get_finished_spans(), "chat ")
+    assert len(chats) == 3
+    for chat in chats:
+        assert chat.attributes is not None
+        assert chat.attributes["gen_ai.request.stream"] is streams
+        output_tokens = chat.attributes["gen_ai.usage.output_tokens"]
+        assert isinstance(output_tokens, int)
+        assert output_tokens > 0
+        first_chunk = chat.attributes.get("gen_ai.response.time_to_first_chunk")
+        if streams:
+            assert isinstance(first_chunk, float)
+            assert first_chunk >= delay_s
+        else:
+            assert first_chunk is None
+
+    points = histogram_points(captured, "gen_ai.client.inference.time_to_first_chunk")
+    if streams:
+        [point] = points
+        assert point.count == 3
+        assert point.min >= delay_s
+        assert dict(point.attributes or {})["gen_ai.request.model"] == "scripted-fake"
+    else:
+        assert points == []
