@@ -21,7 +21,8 @@ telemetry), none of which run here; Pydantic AI's native instrumentation would t
   (`execute_tool {tool}`). Every harness gets the same spans and the same metrics, which is
   what a comparison needs. SDK-native instrumentation stays off so nothing is counted twice.
 - Metrics: `gen_ai.invoke_agent.duration`, `gen_ai.invoke_agent.tool_calls`,
-  `gen_ai.client.inference.duration`, the `gen_ai.client.inference.usage.*` token counters,
+  `gen_ai.client.inference.duration`, `gen_ai.client.inference.time_to_first_chunk` (streamed
+  calls only, ADR 0009), the `gen_ai.client.inference.usage.*` token counters,
   `gen_ai.execute_tool.duration` (with `error.type` on failures, which gives the tool error
   rate), plus two outside the conventions: `shootout.runs` (pass/fail per harness and commit)
   and `shootout.run.cost_usd`.
@@ -36,8 +37,8 @@ telemetry), none of which run here; Pydantic AI's native instrumentation would t
 
 ## Consequences
 
-- Time to first token is not reported: the port is not streaming. It is on the backlog with
-  a streaming port.
+- Time to first token is reported as time to first chunk for streamed model calls, once the
+  port could stream (ADR 0009).
 - When a real provider adapter is added, its `gen_ai.provider.name` and cost must be set by
   that adapter; the scripted fake reports `shootout.scripted` and zero cost.
 - This deviates from "use what the SDK emits" for Pydantic AI on purpose, for comparability;

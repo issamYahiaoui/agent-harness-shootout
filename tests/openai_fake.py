@@ -1,7 +1,8 @@
 """A local OpenAI-compatible chat completions server for tests: no network, no keys.
 
 It either replays canned responses in order, or plays the scripted fake model so the whole
-suite can run through the real HTTP adapter. Every request is kept for inspection.
+suite can run through the real HTTP adapter. A request with `"stream": true` gets the same reply
+as server-sent chunks (see `chunks`). Every request is kept for inspection.
 """
 
 import asyncio
@@ -98,6 +99,35 @@ def completion(model: str, response: ModelResponse) -> dict[str, Any]:
     }
 
 
+def chunks(reply: dict[str, Any]) -> list[dict[str, Any]]:
+    """A completion as the chunks a streaming server sends: the role, the text in two pieces,
+    each tool call as its id and name and then its arguments in two pieces, the finish reason,
+    and the usage alone in the last chunk (as `stream_options.include_usage` asks)."""
+    choice = reply["choices"][0]
+    message = choice["message"]
+    deltas: list[dict[str, Any]] = [{"role": "assistant", "content": ""}]
+    text: str = message.get("content") or ""
+    if text:
+        middle = len(text) // 2
+        deltas += [{"content": text[:middle]}, {"content": text[middle:]}]
+    for index, call in enumerate(message.get("tool_calls", [])):
+        function = call["function"]
+        start = {"index": index, "id": call["id"], "type": "function"}
+        deltas.append(
+            {"tool_calls": [{**start, "function": {"name": function["name"], "arguments": ""}}]}
+        )
+        arguments: str = function["arguments"]
+        middle = len(arguments) // 2
+        for piece in (arguments[:middle], arguments[middle:]):
+            deltas.append({"tool_calls": [{"index": index, "function": {"arguments": piece}}]})
+    base = {k: reply[k] for k in ("id", "created", "model")} | {"object": "chat.completion.chunk"}
+    out = [{**base, "choices": [{"index": 0, "delta": d, "finish_reason": None}]} for d in deltas]
+    finish: dict[str, Any] = {"index": 0, "delta": {}, "finish_reason": choice["finish_reason"]}
+    out.append({**base, "choices": [finish]})
+    out.append({**base, "choices": [], "usage": reply.get("usage")})
+    return out
+
+
 def _message(raw: dict[str, Any]) -> Message:
     content = raw.get("content") or ""
     if isinstance(content, list):  # content parts
@@ -129,9 +159,15 @@ def serve(answer: Callable[[dict[str, Any]], Reply]) -> Generator[FakeServer]:
                     Recorded(self.path, {k.lower(): v for k, v in self.headers.items()}, body)
                 )
                 status, reply = answer(body) if self.path == "/v1/chat/completions" else (404, {})
-            data = json.dumps(reply).encode()
+            if status == 200 and body.get("stream"):
+                events = (f"data: {json.dumps(c)}\n\n" for c in chunks(reply))
+                data = ("".join(events) + "data: [DONE]\n\n").encode()
+                content_type = "text/event-stream"
+            else:
+                data = json.dumps(reply).encode()
+                content_type = "application/json"
             self.send_response(status)
-            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)

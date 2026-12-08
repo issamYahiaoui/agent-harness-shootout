@@ -51,3 +51,29 @@ class ModelResponse:
     @property
     def is_final(self) -> bool:
         return not self.tool_calls
+
+
+@dataclass(frozen=True, slots=True)
+class TextDelta:
+    """A piece of the answer text, as the model writes it."""
+
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
+class ToolCallDelta:
+    """A piece of one tool call. `index` says which call; its id and name arrive first."""
+
+    index: int
+    id: str = ""
+    name: str = ""
+    arguments: str = ""
+    """A fragment of the arguments as JSON text."""
+
+
+type StreamEvent = TextDelta | ToolCallDelta | ModelResponse
+"""What a streamed model turn yields: deltas as they are written, then the whole response last.
+
+Only that last `ModelResponse` carries usage and validated tool calls; deltas are for showing
+progress and timing the first chunk.
+"""

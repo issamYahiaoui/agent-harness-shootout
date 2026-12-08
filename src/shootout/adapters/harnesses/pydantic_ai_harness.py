@@ -1,7 +1,9 @@
 """The Pydantic AI harness: `pydantic_ai.Agent` runs the loop.
 
-The agent talks to the model through `FunctionModel`, whose function translates Pydantic AI
-messages into the project's `ChatModel` port and back. That keeps the scripted fake (and any
+The agent talks to the model through a streaming `FunctionModel`, whose stream function
+translates Pydantic AI messages into the project's `ChatModel` port and the port's stream back
+into Pydantic AI deltas. The run passes an `event_stream_handler`, which is what makes
+`Agent.run` request a streamed response. That keeps the scripted fake (and any
 real provider behind the port) identical across harnesses, so differences in the results come
 from the agent loop, not from the provider client.
 
@@ -10,22 +12,31 @@ calls of one turn concurrently by default; with `ToolExecution.SEQUENTIAL` each 
 `sequential`, so the calls run one at a time in the order the model asked for them.
 """
 
+import json
 import time
-from collections.abc import Callable, Coroutine
+from collections.abc import AsyncIterable, AsyncIterator, Callable
+from contextlib import aclosing
 from typing import Any, cast, override
 
 import pydantic_ai
-from pydantic_ai import Agent, Tool
+from pydantic_ai import Agent, RunContext, Tool
 from pydantic_ai import messages as pai
-from pydantic_ai.models.function import AgentInfo, FunctionModel
-from pydantic_ai.usage import RequestUsage
+from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 
 from shootout.adapters.harnesses.baseline import SYSTEM_PROMPT, render_outcome
 from shootout.application.ports import AgentHarness, ChatModel, ModelSource, ToolBox
 from shootout.application.recorder import Clock, RecordingToolBox, RunRecorder, run_within_limits
-from shootout.domain.messages import Message, ModelResponse, Role, ToolCall, ToolSpec
+from shootout.domain.messages import (
+    Message,
+    ModelResponse,
+    Role,
+    StreamEvent,
+    TextDelta,
+    ToolCall,
+    ToolSpec,
+)
 from shootout.domain.task import Limits, Task, ToolExecution
-from shootout.domain.trajectory import JsonValue, RunResult, Usage
+from shootout.domain.trajectory import JsonValue, RunResult
 
 # The shootout owns its terminal output (the CLI report); Pydantic AI's first-run banner
 # would land in the middle of it. This is the documented switch for that.
@@ -57,12 +68,15 @@ class PydanticAIHarness(AgentHarness):
         async def body() -> str:
             specs = await recording_tools.specs()
             agent = Agent[object, str](
-                FunctionModel(_model_function(model, specs, recorder), model_name=model.name),
+                FunctionModel(
+                    stream_function=_stream_function(model, specs, recorder),
+                    model_name=model.name,
+                ),
                 instructions=SYSTEM_PROMPT,
                 tools=[_tool(spec, recording_tools, self._sequential) for spec in specs],
                 output_type=str,
             )
-            result = await agent.run(task.prompt)
+            result = await agent.run(task.prompt, event_stream_handler=_drain)
             return result.output
 
         return await run_within_limits(recorder, body)
@@ -81,16 +95,44 @@ def _tool(spec: ToolSpec, tools: ToolBox, sequential: bool) -> Tool[object]:
     )
 
 
-def _model_function(
+type _Delta = str | DeltaToolCalls
+
+
+def _stream_function(
     model: ChatModel, specs: list[ToolSpec], recorder: RunRecorder
-) -> Callable[[list[pai.ModelMessage], AgentInfo], Coroutine[Any, Any, pai.ModelResponse]]:
-    async def respond(messages: list[pai.ModelMessage], info: AgentInfo) -> pai.ModelResponse:
+) -> Callable[[list[pai.ModelMessage], AgentInfo], AsyncIterator[_Delta]]:
+    async def respond(messages: list[pai.ModelMessage], info: AgentInfo) -> AsyncIterator[_Delta]:
         recorder.begin_turn()
-        response = await model.complete(to_domain(messages, info.instructions), specs)
-        recorder.add_usage(response.usage)
-        return from_domain(response)
+        stream = model.stream(to_domain(messages, info.instructions), specs)
+        async with aclosing(stream) as events:
+            async for event in events:
+                if isinstance(event, ModelResponse):
+                    recorder.add_usage(event.usage)
+                if (delta := to_delta(event)) is not None:
+                    yield delta
 
     return respond
+
+
+def to_delta(event: StreamEvent) -> _Delta | None:
+    """Text is passed on as it streams. Tool calls are passed on whole, from the final response,
+    because only there are their arguments complete and validated. An empty turn still yields
+    one empty text delta: a Pydantic AI stream may not be empty."""
+    if isinstance(event, TextDelta):
+        return event.text
+    if not isinstance(event, ModelResponse):
+        return None
+    if event.tool_calls:
+        return {
+            index: DeltaToolCall(call.name, json.dumps(call.arguments), tool_call_id=call.id)
+            for index, call in enumerate(event.tool_calls)
+        }
+    return None if event.text else ""
+
+
+async def _drain(_: RunContext[object], events: AsyncIterable[pai.AgentStreamEvent]) -> None:
+    async for _event in events:
+        pass
 
 
 def to_domain(messages: list[pai.ModelMessage], instructions: str | None) -> list[Message]:
@@ -126,21 +168,3 @@ def _response_message(message: pai.ModelResponse) -> Message:
         if isinstance(part, pai.ToolCallPart)
     )
     return Message(Role.ASSISTANT, text, calls)
-
-
-def from_domain(response: ModelResponse) -> pai.ModelResponse:
-    parts: list[pai.ModelResponsePart] = []
-    if response.text:
-        parts.append(pai.TextPart(response.text))
-    parts.extend(
-        pai.ToolCallPart(call.name, dict(call.arguments), call.id) for call in response.tool_calls
-    )
-    return pai.ModelResponse(parts=parts, usage=_usage(response.usage))
-
-
-def _usage(usage: Usage) -> RequestUsage:
-    return RequestUsage(
-        input_tokens=usage.input_tokens,
-        output_tokens=usage.output_tokens,
-        cache_read_tokens=usage.cached_tokens,
-    )
