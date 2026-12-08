@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.8.0...v0.9.0) (2026-12-08)
+
+### Features
+
+* **dashboard:** chart time to first chunk for streamed model calls ([9bc4fb8](https://github.com/issamYahiaoui/agent-harness-shootout/commit/9bc4fb81d17ae37f7dc17bba11267db30c43eb79))
+* **harness:** stream the model in the baseline and Pydantic AI harnesses ([7e9e8cd](https://github.com/issamYahiaoui/agent-harness-shootout/commit/7e9e8cda8f1499084b00513f2e9ba3bed183ddbe))
+* **model:** stream model turns through ChatModel.stream ([60bc504](https://github.com/issamYahiaoui/agent-harness-shootout/commit/60bc504cefb7e9d3d7273e7fa7ba18582b370ba7))
+
 ## [0.8.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.7.1...v0.8.0) (2026-12-07)
 
 ### Features
