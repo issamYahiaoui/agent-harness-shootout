@@ -3,7 +3,8 @@
 This file is the reference the SDK adapters are measured against, so it stays small and
 readable. The whole loop is:
 
-1. Send the system prompt, the task and the tool list to the model.
+1. Send the system prompt, the task and the tool list to the model. The reply is streamed
+   (`ChatModel.stream`); the loop only needs the finished turn, so it reads the stream to the end.
 2. If the model answers in text, that is the final answer. Stop.
 3. Otherwise run each requested tool, append the results, and go back to 1.
    Tools run one at a time in the model's order, or all at once with `ToolExecution.PARALLEL`;
@@ -25,6 +26,7 @@ from typing import override
 
 from shootout.application.ports import AgentHarness, ChatModel, ModelSource, ToolBox, ToolOutcome
 from shootout.application.recorder import Clock, RecordingToolBox, RunRecorder, run_within_limits
+from shootout.application.streaming import final_response
 from shootout.domain.messages import Message, Role, ToolCall, ToolSpec
 from shootout.domain.task import Limits, Task, ToolExecution
 from shootout.domain.trajectory import RunResult
@@ -76,7 +78,7 @@ class BaselineHarness(AgentHarness):
         while True:
             recorder.begin_turn()
             context = trim_context(messages, self._context_budget_chars)
-            response = await model.complete(context, specs)
+            response = await final_response(model.stream(context, specs))
             recorder.add_usage(response.usage)
             messages.append(Message(Role.ASSISTANT, response.text, response.tool_calls))
             if response.is_final:

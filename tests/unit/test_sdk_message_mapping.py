@@ -2,9 +2,10 @@
 
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage, ToolMessage
 from pydantic_ai import messages as pai
+from pydantic_ai.models.function import DeltaToolCall
 
 from shootout.adapters.harnesses import langgraph_harness, pydantic_ai_harness
-from shootout.domain.messages import ModelResponse, Role, ToolCall
+from shootout.domain.messages import ModelResponse, Role, TextDelta, ToolCall, ToolCallDelta
 from shootout.domain.trajectory import Usage
 
 RESPONSE = ModelResponse(
@@ -14,10 +15,21 @@ RESPONSE = ModelResponse(
 )
 
 
+def test_pydantic_ai_stream_deltas() -> None:
+    to_delta = pydantic_ai_harness.to_delta
+    assert to_delta(TextDelta("The answer")) == "The answer"
+    assert to_delta(ToolCallDelta(0, "c1", "calculator", '{"expr')) is None
+    assert to_delta(RESPONSE) == {
+        0: DeltaToolCall("calculator", '{"expression": "1 + 1"}', tool_call_id="c1")
+    }
+    assert to_delta(ModelResponse(text="2")) is None  # already sent as text deltas
+    assert to_delta(ModelResponse()) == ""
+
+
 def test_pydantic_ai_round_trip() -> None:
-    response = pydantic_ai_harness.from_domain(RESPONSE)
-    assert response.usage.input_tokens == 10
-    assert response.usage.cache_read_tokens == 2
+    response = pai.ModelResponse(
+        parts=[pai.ToolCallPart("calculator", {"expression": "1 + 1"}, "c1")]
+    )
     history: list[pai.ModelMessage] = [
         pai.ModelRequest(parts=[pai.UserPromptPart("What is 1 + 1?")]),
         response,
