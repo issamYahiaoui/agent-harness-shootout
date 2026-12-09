@@ -34,7 +34,8 @@ Or just the suite in a terminal: `uv sync && uv run shootout run`.
 
 ## The headline number
 
-On the same scripted model and the same tools, every harness solves all ten tasks. What
+On the same scripted model and the same tools, every harness solves all thirteen tasks,
+including the three that start with a failing tool call. What
 differs is the cost of the loop itself: Pydantic AI, the OpenAI Agents SDK and LangGraph add
 about 10 ms (p50) per run over the hand-written baseline loop; the Claude Agent SDK adds about
 600 ms, almost all of it starting the Claude Code CLI process, and sends about four times the
@@ -110,6 +111,21 @@ flowchart LR
 
 - **Tasks.** Ten tasks over a fictional logistics company (`src/shootout/suite/`), 1 to 6 tool
   calls each, judged by an exact, numeric-tolerance or contains checker.
+- **Recovery tasks.** Three more tasks begin with an instruction that invites a wrong first
+  call, so a tool fails and the run has to carry on:
+
+  | Task | Failing call | Recovery |
+  |---|---|---|
+  | `recover-order-id` | `fetch /orders/101` returns 404 | search the API docs for the id format, fetch `/orders/A101` |
+  | `recover-calculator-syntax` | `calculator("3 × 19.5")` is not arithmetic | retry with `3 * 19.5` |
+  | `recover-missing-note` | `notebook_read("dock7")`: no such note | write the note, read it again |
+
+  Every adapter hands the error back to the model as the tool result, prefixed with `ERROR:`,
+  and the trajectory records it on the step. A
+  harness passes only if the failed call is recorded, the run goes on, and the retry succeeds;
+  the contract suite checks all three on every harness. Each task lists the steps that are
+  meant to fail (`Task.failing_steps`), so a real-model run shows which harnesses hand errors
+  back in a form the model can act on.
 - **Tools.** FastMCP tools called over MCP in-process; each run gets a fresh server, so the
   notebook never leaks between runs. `fetch` does real HTTP against a local fixture server.
 - **One model for every harness.** Each SDK adapter hands its SDK a bridge to the `ChatModel`
@@ -293,7 +309,7 @@ the leaderboard from them: `uv run shootout leaderboard` (add `--json leaderboar
 ## When not to use this
 
 - To pick a model, or to measure how well an agent reasons: by default the fake model does the
-  reasoning, and the real-model mode runs only ten small tasks.
+  reasoning, and the real-model mode runs only thirteen small tasks.
 - To measure provider latency, retry behaviour or an SDK's own streaming: the bridges skip the
   vendor clients. Time to first chunk is measured only at the port, for the baseline and
   Pydantic AI.
