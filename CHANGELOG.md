@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.9.0...v0.10.0) (2026-12-09)
+
+### Features
+
+* **suite:** add three recovery tasks that start with a failing tool call ([b741760](https://github.com/issamYahiaoui/agent-harness-shootout/commit/b741760484d5c845558309797a0ffe537d63953c))
+* **web:** add a playground preset that recovers from a tool error ([058522f](https://github.com/issamYahiaoui/agent-harness-shootout/commit/058522f1eafc5f13f1bd27398894463f5a436734))
+
 ## [0.9.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.8.0...v0.9.0) (2026-12-08)
 
 ### Features
