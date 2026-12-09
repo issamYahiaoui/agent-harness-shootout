@@ -17,7 +17,7 @@ from shootout.domain.script import ScriptedTurn, answer, calls
 from shootout.domain.task import Limits, Task, ToolExecution
 from shootout.domain.trajectory import StopReason, peak_concurrency
 from shootout.suite.scripts import SCRIPTS
-from shootout.suite.tasks import TASKS, get_task
+from shootout.suite.tasks import RECOVERY_TASKS, TASKS, get_task
 
 pytestmark = [
     pytest.mark.parametrize("harness_name", harness_names()),
@@ -53,7 +53,8 @@ async def test_solves_every_task(
         result = run.result
         assert run.passed, (task.id, result.stop_reason, result.error, result.final_answer)
         assert [step.name for step in result.steps] == list(task.expected_tools)
-        assert all(step.error is None for step in result.steps), task.id
+        failed = [step.index for step in result.steps if step.error is not None]
+        assert failed == list(task.failing_steps), (task.id, failed)
         assert (result.harness, result.model, result.task_id) == (
             harness_name,
             FAKE_MODEL_NAME,
@@ -144,6 +145,21 @@ async def test_tool_errors_are_recorded_and_fed_back(
     assert "no note" in errors[0]
     assert errors[1] is not None
     assert "division by zero" in errors[1]
+
+
+@pytest.mark.parametrize("task", RECOVERY_TASKS, ids=[t.id for t in RECOVERY_TASKS])
+async def test_recovers_from_a_failing_tool_call(
+    harness_name: str, tool_execution: ToolExecution, tool_env: McpToolEnvironment, task: Task
+) -> None:
+    """The failing call is recorded with its error, the run goes on, and the retry succeeds."""
+    run = await runner(harness_name, tool_execution, tool_env).run_one(task)
+    assert run.passed, (run.result.stop_reason, run.result.error, run.result.final_answer)
+    steps = run.result.steps
+    for index in task.failing_steps:
+        failed = steps[index]
+        assert failed.error is not None, failed
+        retry = next(s for s in steps[index + 1 :] if s.name == failed.name)
+        assert retry.error is None
 
 
 async def test_model_failure_ends_in_error(

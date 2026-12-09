@@ -13,6 +13,12 @@ class Task:
     checker: Checker
     expected_tools: tuple[str, ...]
     """Tool names a correct solution calls, in order. Documents intent; not enforced."""
+    failing_steps: tuple[int, ...] = ()
+    """Positions in `expected_tools` of calls that fail by design: the task tests recovery."""
+
+    def __post_init__(self) -> None:
+        if any(not 0 <= step < len(self.expected_tools) for step in self.failing_steps):
+            raise ValueError("failing_steps must point into expected_tools")
 
 
 @dataclass(frozen=True, slots=True)

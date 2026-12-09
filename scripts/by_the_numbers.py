@@ -37,7 +37,7 @@ README = ROOT / "README.md"
 START, END = "<!-- NUMBERS:START -->", "<!-- NUMBERS:END -->"
 
 WARMUP_PASSES = 1
-MEASURED_PASSES = 3  # 3 passes over the 10 tasks: 30 measured runs per harness
+MEASURED_PASSES = 3  # 3 passes over the 13 tasks: 39 measured runs per harness
 FAKE_DELAY_S = 0.02  # fixed delay per model turn, so provider time is known and constant
 TOOL_DELAY_S = 0.02  # fixed delay per tool call, so running calls together is visible
 
@@ -211,11 +211,14 @@ def parallel_gain(
 
 
 def cmd_bench(_args: argparse.Namespace) -> None:
+    from shootout.suite.tasks import TASKS
+
     raw = asyncio.run(run_bench())
+    tasks = len(TASKS)
     bench = {
         "method": (
-            f"{WARMUP_PASSES} warm-up pass, then {MEASURED_PASSES} passes over the 10 tasks "
-            f"({MEASURED_PASSES * 10} runs per harness and mode); scripted fake model with a "
+            f"{WARMUP_PASSES} warm-up pass, then {MEASURED_PASSES} passes over the {tasks} tasks "
+            f"({MEASURED_PASSES * tasks} runs per harness and mode); scripted fake model with a "
             f"fixed {int(FAKE_DELAY_S * 1000)} ms delay per turn and a fixed "
             f"{int(TOOL_DELAY_S * 1000)} ms delay per tool call; monotonic clock; overhead is a "
             "run's duration minus the baseline's median for the same task and mode"

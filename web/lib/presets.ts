@@ -15,6 +15,7 @@ export const PRESETS: readonly Preset[] = [
   { label: "One tool call", harness: "baseline", taskId: "calc-arithmetic" },
   { label: "Search, then calculate", harness: "langgraph", taskId: "search-calc-capacity" },
   { label: "Six-step audit", harness: "pydantic-ai", taskId: "open-orders-audit" },
+  { label: "Recover from a tool error", harness: "openai-agents", taskId: "recover-order-id" },
 ];
 
 /** Presets whose harness and task the API offers, so a renamed task never shows a dead button. */

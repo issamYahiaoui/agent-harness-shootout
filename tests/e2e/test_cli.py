@@ -15,9 +15,9 @@ def test_runs_the_suite_and_writes_c1_trajectories(
 ) -> None:
     assert main(["run", "--harness", "baseline", "--out", str(tmp_path)]) == 0
     report = capsys.readouterr().out
-    assert "10/10 passed" in report
+    assert "13/13 passed" in report
     files = sorted(tmp_path.glob("*.json"))
-    assert len(files) == 10
+    assert len(files) == 13
     document = json.loads((tmp_path / "baseline-open-orders-audit.json").read_text())
     assert document["stop_reason"] == "completed"
     assert len(document["steps"]) == 6
