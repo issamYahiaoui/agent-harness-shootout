@@ -37,7 +37,7 @@ def wait_finished(api: TestClient, run_id: str) -> dict[str, Any]:
 def test_run_stream_and_leaderboard(database_url: str) -> None:
     with client(database_url) as api:
         assert "baseline" in api.get("/harnesses").json()
-        assert len(api.get("/tasks").json()) == 10
+        assert len(api.get("/tasks").json()) == 13
 
         started = api.post("/runs", json={"harness": "baseline", "task_id": "open-orders-audit"})
         assert started.status_code == 202

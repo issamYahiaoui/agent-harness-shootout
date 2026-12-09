@@ -1,10 +1,15 @@
-"""The ten tasks. Fixture data lives in `fixtures/`; every answer is derivable from it."""
+"""The task suite. Fixture data lives in `fixtures/`; every answer is derivable from it.
+
+The first ten tasks are happy paths. The three recovery tasks start from an instruction that
+invites a wrong first call: the tool fails, and a harness passes only if the error reaches the
+model and the run carries on to a corrected call.
+"""
 
 from shootout.domain.checkers import ContainsChecker, ExactChecker, NumericChecker
 from shootout.domain.errors import UnknownTaskError
 from shootout.domain.task import Task
 
-TASKS: tuple[Task, ...] = (
+CORE_TASKS: tuple[Task, ...] = (
     Task(
         id="calc-arithmetic",
         prompt="What is (1234 * 56) - 789? Use the calculator.",
@@ -93,6 +98,42 @@ TASKS: tuple[Task, ...] = (
         ),
     ),
 )
+
+RECOVERY_TASKS: tuple[Task, ...] = (
+    Task(
+        id="recover-order-id",
+        prompt=(
+            "A customer asks about their order 101. What is its status? "
+            "The order API is at /orders/{id}."
+        ),
+        checker=ContainsChecker(("delivered",)),
+        expected_tools=("fetch", "search", "fetch"),
+        failing_steps=(0,),
+    ),
+    Task(
+        id="recover-calculator-syntax",
+        prompt=(
+            "What is order A100 worth in EUR, quantity times unit price? "
+            "The order API is at /orders/{id}."
+        ),
+        checker=NumericChecker(58.5, tolerance=0.01),
+        expected_tools=("fetch", "calculator", "calculator"),
+        failing_steps=(1,),
+    ),
+    Task(
+        id="recover-missing-note",
+        prompt=(
+            "The ops team may have left a note about dock 7 in the notebook under 'dock7'. "
+            "Read it. If there is no note, save 'dock 7 closed' under 'dock7' and read it back. "
+            "Report what the note says."
+        ),
+        checker=ContainsChecker(("dock 7 closed",)),
+        expected_tools=("notebook_read", "notebook_write", "notebook_read"),
+        failing_steps=(0,),
+    ),
+)
+
+TASKS: tuple[Task, ...] = CORE_TASKS + RECOVERY_TASKS
 
 
 def get_task(task_id: str) -> Task:

@@ -2,7 +2,8 @@
 
 The scripts solve each task the way a careful model would, so every harness can be
 tested end to end without an API key. Tool results are real: the tools run against
-the fixtures, and only the model's side of the conversation is fixed.
+the fixtures, and only the model's side of the conversation is fixed. The recovery scripts
+make a wrong call first, as a model reading the instruction literally would, then correct it.
 """
 
 from shootout.domain.script import ScriptedTurn, answer, calls
@@ -62,5 +63,23 @@ SCRIPTS: dict[str, tuple[ScriptedTurn, ...]] = {
         calls(("notebook_write", {"key": "open_orders", "text": "A100, A102"})),
         calls(("notebook_read", {"key": "open_orders"})),
         answer("Orders not yet delivered: A100, A102."),
+    ),
+    "recover-order-id": (
+        calls(("fetch", {"path": "/orders/101"})),
+        calls(("search", {"query": "order id format"})),
+        calls(("fetch", {"path": "/orders/A101"})),
+        answer("Order 101 is A101 in the order API, and it has been delivered."),
+    ),
+    "recover-calculator-syntax": (
+        calls(("fetch", {"path": "/orders/A100"})),
+        calls(("calculator", {"expression": "3 \u00d7 19.5"})),  # the multiplication sign, not "*"
+        calls(("calculator", {"expression": "3 * 19.5"})),
+        answer("Order A100 is worth 58.50 EUR."),
+    ),
+    "recover-missing-note": (
+        calls(("notebook_read", {"key": "dock7"})),
+        calls(("notebook_write", {"key": "dock7", "text": "dock 7 closed"})),
+        calls(("notebook_read", {"key": "dock7"})),
+        answer("There was no note, so I saved one; it says: dock 7 closed."),
     ),
 }
