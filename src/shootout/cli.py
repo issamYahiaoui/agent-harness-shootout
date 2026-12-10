@@ -15,7 +15,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from shootout.adapters.events.memory import InMemoryRunEvents
-from shootout.adapters.export.c1 import c1_json_schema, export_c1
+from shootout.adapters.export.c1 import c1_json_schema, export_c1, write_c1_jsonl
 from shootout.adapters.harnesses.registry import harness_names
 from shootout.adapters.persistence.database import create_engine, upgrade
 from shootout.adapters.persistence.repository import SqlRunRepository
@@ -49,6 +49,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _serve(args)
         if args.command == "leaderboard":
             return asyncio.run(_leaderboard(args))
+        if args.command == "export":
+            return asyncio.run(_export(args))
         return asyncio.run(_run(args))
     except ShootoutError as exc:
         print(f"error: {exc}", file=sys.stderr)
@@ -84,6 +86,16 @@ def _parser() -> argparse.ArgumentParser:
     serve.add_argument("--migrate", action="store_true", help="apply migrations first")
     board = commands.add_parser("leaderboard", help="rebuild the leaderboard from stored runs")
     board.add_argument("--json", type=Path, help="also write it as JSON here")
+    export = commands.add_parser("export", help="export stored runs as trajectories")
+    export.add_argument(
+        "--format",
+        choices=["c1-jsonl"],
+        required=True,
+        help="c1-jsonl: one C1 trajectory per line (JSON Lines)",
+    )
+    export.add_argument("--out", type=Path, help="write to this file (default: standard output)")
+    export.add_argument("--harness", help="only runs of this harness")
+    export.add_argument("--task", help="only runs of this task id")
     return parser
 
 
@@ -144,6 +156,27 @@ async def _leaderboard(args: argparse.Namespace) -> int:
     if args.json:
         rows = [{**asdict(s), "pass_rate": round(s.pass_rate, 4)} for s in standings]
         args.json.write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
+    return 0
+
+
+async def _export(args: argparse.Namespace) -> int:
+    engine = create_engine(Settings().database_url)
+    try:
+        stored = await SqlRunRepository(engine).finished()
+    finally:
+        await engine.dispose()
+    results = [
+        run.result
+        for run in stored
+        if args.harness in (None, run.result.harness) and args.task in (None, run.result.task_id)
+    ]
+    if args.out is None:
+        write_c1_jsonl(results, sys.stdout)
+        return 0
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    with args.out.open("w", encoding="utf-8") as out:
+        count = write_c1_jsonl(results, out)
+    print(f"wrote {count} trajectories to {args.out}", file=sys.stderr)
     return 0
 
 

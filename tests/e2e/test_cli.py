@@ -7,6 +7,7 @@ import pytest
 
 from shootout.cli import main
 from shootout.suite.scripts import SCRIPTS
+from tests.c1_schema import schema_error
 from tests.openai_fake import ScriptedCompletions, serve
 
 
@@ -59,6 +60,44 @@ def test_leaderboard_regenerates_from_stored_runs(
     rows = json.loads(board.read_text())
     assert sorted(row["harness"] for row in rows) == ["baseline", "langgraph"]
     assert all(row["runs"] == 1 and row["pass_rate"] == 1.0 for row in rows)
+
+
+def test_exports_stored_runs_as_c1_json_lines(
+    database_url: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv("SHOOTOUT_DATABASE_URL", database_url)
+    for harness in ("baseline", "pydantic-ai"):
+        args = ["run", "--harness", harness, "--task", "calc-arithmetic", "--store"]
+        assert main(args) == 0
+    assert main(["run", "--harness", "baseline", "--task", "search-founder", "--store"]) == 0
+    capsys.readouterr()
+
+    out = tmp_path / "exports" / "runs.jsonl"
+    assert main(["export", "--format", "c1-jsonl", "--out", str(out)]) == 0
+    assert "wrote 3 trajectories" in capsys.readouterr().err
+    lines = out.read_text(encoding="utf-8").splitlines()
+    documents = [json.loads(line) for line in lines]
+    assert all(schema_error(document) is None for document in documents)
+    assert sorted(d["harness"] for d in documents) == ["baseline", "baseline", "pydantic-ai"]
+
+    assert main(["export", "--format", "c1-jsonl", "--harness", "baseline"]) == 0
+    baseline = capsys.readouterr().out.splitlines()
+    assert {json.loads(line)["task_id"] for line in baseline} == {
+        "calc-arithmetic",
+        "search-founder",
+    }
+    assert main(["export", "--format", "c1-jsonl", "--task", "search-founder"]) == 0
+    assert len(capsys.readouterr().out.splitlines()) == 1
+
+
+def test_export_needs_a_known_format(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        main(["export", "--format", "csv"])
+    assert exit_info.value.code == 2
+    assert "invalid choice" in capsys.readouterr().err
 
 
 def test_runs_against_an_openai_compatible_provider(
