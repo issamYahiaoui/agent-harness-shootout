@@ -4,7 +4,9 @@
 leaves the process (files, API responses) and publishes the JSON Schema in `schemas/`.
 """
 
-from typing import Any, Literal
+import json
+from collections.abc import Iterable
+from typing import Any, Literal, TextIO
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -50,6 +52,19 @@ class C1Trajectory(_Strict):
 def export_c1(result: RunResult) -> dict[str, Any]:
     """The validated C1 document for one run."""
     return C1Trajectory.model_validate(result.to_c1()).model_dump(mode="json")
+
+
+def write_c1_jsonl(results: Iterable[RunResult], out: TextIO) -> int:
+    """Write each run as one validated C1 document per line (JSON Lines); return the count.
+
+    Trajectory tools that read C1 JSON Lines, such as `agent-trajectory-evals`, load the file
+    as written.
+    """
+    count = 0
+    for result in results:
+        out.write(json.dumps(export_c1(result), ensure_ascii=False, separators=(",", ":")) + "\n")
+        count += 1
+    return count
 
 
 def c1_json_schema() -> dict[str, Any]:
