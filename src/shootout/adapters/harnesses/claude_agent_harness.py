@@ -4,7 +4,9 @@ The CLI talks to the Anthropic Messages API, so the adapter serves a local Messa
 backed by the `ChatModel` port and points the CLI at it with `ANTHROPIC_BASE_URL` (contract
 C4, ADR 0002). Tools are in-process SDK MCP tools built from the MCP tool specs; the CLI's
 built-in tools (Bash, Read, Edit, ...) are switched off. Each run gets its own empty config
-and working directory, so nothing from the host's Claude Code setup leaks in.
+and working directory, and the host's Claude Code and Anthropic variables are cleared from the
+CLI's environment, so nothing from the host's setup (an account, an email, a session) reaches
+the prompt the model is sent.
 
 The CLI runs the calls of one turn concurrently when the tools are marked read-only, which the
 adapter passes on from the MCP `readOnlyHint`. With `ToolExecution.SEQUENTIAL` a
@@ -13,8 +15,10 @@ with `PARALLEL` they run as the CLI sends them.
 """
 
 import json
+import os
 import tempfile
 import time
+from collections.abc import Mapping
 from typing import Any, cast, override
 
 from claude_agent_sdk import (
@@ -39,6 +43,9 @@ from shootout.domain.trajectory import JsonValue, RunResult
 
 SERVER_NAME = "shootout"
 TOOL_PREFIX = f"mcp__{SERVER_NAME}__"
+HOST_PREFIXES = ("CLAUDE", "CCR_", "ANTHROPIC_")
+"""Variables the CLI reads as its own setup. The SDK passes the host environment on, so a run
+started from inside a Claude Code session would otherwise inherit that session's context."""
 
 
 class ClaudeAgentHarness(AgentHarness):
@@ -92,12 +99,7 @@ class ClaudeAgentHarness(AgentHarness):
                     model=model.name,
                     setting_sources=[],
                     cwd=home,
-                    env={
-                        "ANTHROPIC_BASE_URL": base_url,
-                        "ANTHROPIC_API_KEY": "shootout-local-endpoint",
-                        "CLAUDE_CONFIG_DIR": home,
-                        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
-                    },
+                    env=cli_environment(os.environ, base_url, home),
                     stderr=lambda _line: None,
                 )
                 try:
@@ -108,6 +110,17 @@ class ClaudeAgentHarness(AgentHarness):
         if bridge.failure is not None:
             raise bridge.failure
         return answer
+
+
+def cli_environment(host: Mapping[str, str], base_url: str, home: str) -> dict[str, str]:
+    """The CLI's variables: the host's own Claude Code setup cleared, then the local endpoint."""
+    cleared = {name: "" for name in host if name.upper().startswith(HOST_PREFIXES)}
+    return cleared | {
+        "ANTHROPIC_BASE_URL": base_url,
+        "ANTHROPIC_API_KEY": "shootout-local-endpoint",
+        "CLAUDE_CONFIG_DIR": home,
+        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+    }
 
 
 async def _final_answer(messages: Any) -> str:
