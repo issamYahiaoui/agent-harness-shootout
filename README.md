@@ -213,10 +213,38 @@ uv run shootout run --harness all
 `SHOOTOUT_MODEL_INPUT_COST_PER_MTOK` and `SHOOTOUT_MODEL_OUTPUT_COST_PER_MTOK` (USD per million
 tokens) fill in `cost_usd`; without them cost is reported as 0. Tool arguments the model writes
 are validated with Pydantic; arguments that are not a JSON object end the run with an error
-instead of reaching a tool. CI never calls a provider: `tests/contract/test_openai_compatible_suite.py`
+instead of reaching a tool. CI never calls a provider (recorded runs replay instead, see below): `tests/contract/test_openai_compatible_suite.py`
 runs every harness through the real adapter against a local HTTP fake, and
 `tests/integration/test_openai_compatible.py` replays a chat completions response in the
 documented format (`tests/fixtures/openai/`).
+
+### Recording and replaying real-model runs
+
+Real-model runs are slow and cost money, so CI replays recorded ones instead. Point the base URL
+at [Tape](https://github.com/issamYahiaoui/llm-replay-proxy) (`llm-replay-proxy`), a
+record-and-replay proxy: in record mode it forwards to the provider and writes every request and
+streamed response to `tapes/`, with keys scrubbed; in replay mode it answers from the tapes,
+chunk for chunk, with no network.
+
+```bash
+TAPE_REDACT="$(cat tapes/redact.txt)" tape serve --mode record --upstream https://api.openai.com
+SHOOTOUT_MODEL=openai-compatible SHOOTOUT_MODEL_BASE_URL=http://127.0.0.1:8787/v1 \
+  SHOOTOUT_MODEL_API_KEY=sk-... SHOOTOUT_MODEL_NAME=gpt-5-mini uv run shootout run
+```
+
+`make tapes-record` does this for every harness and task (from the scripted model unless
+`TAPE_UPSTREAM` names a provider), and `make tapes-replay` runs them all again against the tapes.
+Replay fails if any request has no tape, or if any run ends differently from the recording
+(pass or fail, stop reason, steps, tokens). The `Tapes` workflow replays the committed tapes on
+every pull request; run it by hand with `record` to make new ones, from a provider with the
+`SHOOTOUT_MODEL_API_KEY` secret set, and review the uploaded tapes before committing them.
+
+Replay needs every run to send the same requests again. The Claude Code CLI writes a temporary
+directory and today's date into its system prompt, so the rules in `tapes/redact.txt` replace
+those with `[redacted]` when recording and replaying alike, and a contract test checks that two
+runs of each harness send identical requests under the same rules
+([ADR 0010](docs/adr/0010-record-and-replay-with-tape.md)). The committed tapes were recorded on
+the CI runner from the scripted model; see [`tapes/README.md`](tapes/README.md) to record your own.
 
 ### Quotas for a public deployment
 
