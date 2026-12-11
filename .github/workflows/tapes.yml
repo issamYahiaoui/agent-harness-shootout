@@ -1,0 +1,75 @@
+# Replays recorded model traffic through all five harnesses with Tape (llm-replay-proxy):
+# no key, no network. Run it by hand with "record" to make new tapes from the scripted model
+# or a real provider; the tapes are uploaded as an artifact to review and commit.
+name: Tapes
+
+on:
+  pull_request:
+  push:
+    branches: [main, build]
+  workflow_dispatch:
+    inputs:
+      record:
+        description: "Record new tapes instead of replaying the committed ones"
+        type: boolean
+        default: false
+      upstream:
+        description: "Provider to record from, e.g. https://api.openai.com (empty: the scripted model)"
+        default: ""
+      model:
+        description: "Model id the provider expects (needed with an upstream)"
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  tapes:
+    name: Replay recorded model traffic
+    runs-on: ubuntu-latest
+    env:
+      TAPE_UPSTREAM: ${{ inputs.upstream }}
+      SHOOTOUT_MODEL_NAME: ${{ inputs.model }}
+      SHOOTOUT_MODEL_API_KEY: ${{ inputs.upstream && secrets.SHOOTOUT_MODEL_API_KEY || '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Plan
+        id: plan
+        env:
+          RECORD: ${{ inputs.record }}
+        run: |
+          { echo 'redact<<EOF_RULES'; cat tapes/redact.txt; echo 'EOF_RULES'; } >> "$GITHUB_OUTPUT"
+          if [ "$RECORD" = true ]; then
+            echo "record=true" >> "$GITHUB_OUTPUT"
+          elif ! find tapes -name '*.json' | grep -q .; then
+            echo "::notice title=Tapes::No tapes committed: recording from the scripted model."
+            echo "record=true" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -n "$TAPE_UPSTREAM" ] && [ -z "$SHOOTOUT_MODEL_API_KEY" ]; then
+            echo "::error title=Tapes::Set the SHOOTOUT_MODEL_API_KEY secret to record from $TAPE_UPSTREAM."
+            exit 1
+          fi
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - uses: issamYahiaoui/llm-replay-proxy@v0.11.0
+        with:
+          tapes: tapes
+          mode: ${{ steps.plan.outputs.record == 'true' && 'record' || 'replay' }}
+          upstream: ${{ steps.plan.outputs.record == 'true' && (inputs.upstream || 'http://127.0.0.1:8790') || '' }}
+          redact: ${{ steps.plan.outputs.redact }}
+      - name: Record every harness and task
+        if: steps.plan.outputs.record == 'true'
+        run: make tapes-record
+      - name: Replay the new tapes with a fresh proxy
+        if: steps.plan.outputs.record == 'true'
+        run: TAPE_URL= TAPE_PORT=8788 make tapes-replay
+      - name: Replay the committed tapes
+        if: steps.plan.outputs.record != 'true'
+        run: make tapes-replay
+      - uses: actions/upload-artifact@v6
+        if: steps.plan.outputs.record == 'true'
+        with:
+          name: tapes
+          path: tapes/

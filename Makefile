@@ -1,4 +1,5 @@
-.PHONY: dev test lint typecheck format run serve docker stats bench numbers numbers-check commits web-check demo playground-e2e
+.PHONY: dev test lint typecheck format run serve docker stats bench numbers numbers-check commits web-check demo playground-e2e \
+	tapes-record tapes-replay
 
 dev:
 	uv sync
@@ -54,3 +55,11 @@ demo:
 # Drive the playground in a browser against a local API and web UI (web/e2e/playground.ts).
 playground-e2e:
 	bash scripts/playground-e2e.sh
+
+# Record the suite's model traffic with Tape (llm-replay-proxy), and replay it with no key.
+# Recording uses the scripted model unless TAPE_UPSTREAM names a provider (see tapes/README.md).
+tapes-record:
+	bash scripts/tapes.sh record
+
+tapes-replay:
+	bash scripts/tapes.sh replay
