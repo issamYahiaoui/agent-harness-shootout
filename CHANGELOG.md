@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.12.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.11.0...v0.12.0) (2026-12-11)
+
+### Features
+
+* record and replay model traffic through every harness with Tape ([ad5c90f](https://github.com/issamYahiaoui/agent-harness-shootout/commit/ad5c90ff42946d978aa4a8190d6ef66f890c79e6))
+
+### Bug Fixes
+
+* **claude-agent:** keep the host's Claude Code setup out of the CLI's prompt ([e53a928](https://github.com/issamYahiaoui/agent-harness-shootout/commit/e53a928eab0d0950677e9dae8c4d47f3705edfd5))
+
 ## [0.11.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.10.0...v0.11.0) (2026-12-10)
 
 ### Features
