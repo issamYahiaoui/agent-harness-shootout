@@ -29,7 +29,8 @@ session sent that session's context (including the signed-in user's email) to th
 - Recording writes one summary line per run (`tapes/results.txt`: pass or fail, stop reason,
   steps, overlap, tokens). Replay fails if any request has no tape (`tape report --strict`) or
   if any line differs. Only the wall time is left out: replay is instant.
-- The `Tapes` workflow replays the committed tapes on every push and pull request. Run by hand
+- The `Tapes` workflow replays the committed tapes on every push and pull request; with none
+  committed, it records a set from the scripted model first and replays that. Run by hand
   with `record`, it records new tapes from the scripted model, or from a provider given its
   base URL, a model id and the `SHOOTOUT_MODEL_API_KEY` secret, replays them, and uploads them
   as an artifact to review and commit.

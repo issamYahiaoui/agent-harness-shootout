@@ -15,5 +15,7 @@ TAPE_UPSTREAM=https://api.openai.com SHOOTOUT_MODEL_NAME=gpt-5-mini \
 replaying. They hide what changes on every run: the temporary working directory and the date
 that the Claude Code CLI writes into its system prompt, its version, and the OS version.
 
-Tapes keep prompts and answers. Keys are scrubbed, but review a recording from a real provider
+To commit a set, run the `Tapes` workflow by hand with `record` and add the files from its
+`tapes` artifact here, or run `make tapes-record` on Linux (the redacted prompt still names the
+platform). Tapes keep prompts and answers. Keys are scrubbed, but review a recording from a real provider
 before committing it.

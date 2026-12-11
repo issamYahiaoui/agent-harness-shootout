@@ -243,8 +243,9 @@ Replay needs every run to send the same requests again. The Claude Code CLI writ
 directory and today's date into its system prompt, so the rules in `tapes/redact.txt` replace
 those with `[redacted]` when recording and replaying alike, and a contract test checks that two
 runs of each harness send identical requests under the same rules
-([ADR 0010](docs/adr/0010-record-and-replay-with-tape.md)). The committed tapes were recorded on
-the CI runner from the scripted model; see [`tapes/README.md`](tapes/README.md) to record your own.
+([ADR 0010](docs/adr/0010-record-and-replay-with-tape.md)). Until tapes are committed, the
+workflow records a fresh set from the scripted model on each run and replays that; see
+[`tapes/README.md`](tapes/README.md) to record and commit your own.
 
 ### Quotas for a public deployment
 
