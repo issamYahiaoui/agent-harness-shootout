@@ -1,0 +1,4 @@
+messages.*.content=shootout-claude-[a-z0-9_]+
+messages.*.content=Today's date is [0-9-]+
+messages.*.content=OS Version: [^\n]+
+messages.*.content=cc_version=[0-9a-z.]+
