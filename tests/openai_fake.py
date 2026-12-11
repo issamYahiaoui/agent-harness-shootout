@@ -1,14 +1,18 @@
 """A local OpenAI-compatible chat completions server for tests: no network, no keys.
 
 It either replays canned responses in order, or plays the scripted fake model so the whole
-suite can run through the real HTTP adapter. A request with `"stream": true` gets the same reply
-as server-sent chunks (see `chunks`). Every request is kept for inspection.
+suite can run through the real HTTP adapter. A request with `"stream": true` gets the same
+reply as server-sent chunks (see `chunks`). Every request is kept for inspection.
+
+`python -m tests.openai_fake --port 8790` serves the scripted model until stopped, as a
+keyless upstream for recording tapes (`scripts/tapes.sh`).
 """
 
+import argparse
 import asyncio
 import json
 import threading
-from collections.abc import Callable, Generator, Mapping
+from collections.abc import Callable, Generator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -17,6 +21,7 @@ from typing import Any, override
 from shootout.adapters.models.scripted import ScriptedModel
 from shootout.domain.messages import Message, ModelResponse, Role
 from shootout.domain.script import ScriptedTurn
+from shootout.suite.scripts import SCRIPTS
 from shootout.suite.tasks import TASKS
 
 type Reply = tuple[int, dict[str, Any]]
@@ -141,8 +146,8 @@ def _task_for(messages: list[Message]) -> str:
 
 
 @contextmanager
-def serve(answer: Callable[[dict[str, Any]], Reply]) -> Generator[FakeServer]:
-    """Serve `POST /v1/chat/completions` on a free port and yield the server."""
+def serve(answer: Callable[[dict[str, Any]], Reply], port: int = 0) -> Generator[FakeServer]:
+    """Serve `POST /v1/chat/completions` on `port` (0: a free one) and yield the server."""
     lock = threading.Lock()
     fake = FakeServer(base_url="")
 
@@ -172,7 +177,7 @@ def serve(answer: Callable[[dict[str, Any]], Reply]) -> Generator[FakeServer]:
             self.end_headers()
             self.wfile.write(data)
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     fake.base_url = f"http://127.0.0.1:{server.server_address[1]}/v1"
@@ -182,3 +187,16 @@ def serve(answer: Callable[[dict[str, Any]], Reply]) -> Generator[FakeServer]:
         server.shutdown()
         server.server_close()
         thread.join()
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Serve the scripted model as chat completions.")
+    parser.add_argument("--port", type=int, default=8790)
+    args = parser.parse_args(argv)
+    with serve(ScriptedCompletions(SCRIPTS), args.port) as fake:
+        print(f"scripted model at {fake.base_url}", flush=True)
+        threading.Event().wait()
+
+
+if __name__ == "__main__":
+    main()
