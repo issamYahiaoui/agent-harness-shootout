@@ -142,7 +142,8 @@ flowchart LR
   time. `shootout run --out runs/` writes them; the API stores them in Postgres, and
   `shootout export --format c1-jsonl` writes stored runs as JSON Lines (see [Exporting trajectories](#exporting-trajectories)).
 - **API.** `POST /runs` (harness, task, optional limits and `model`), `GET /runs/{id}`,
-  `GET /runs/{id}/events` (Server-Sent Events, one `step` per tool call), `GET /leaderboard`. [ADR 0003](docs/adr/0003-storage-and-live-events.md).
+  `GET /runs/{id}/events` (Server-Sent Events, one `step` per tool call), `GET /leaderboard`
+  (`?by=task` for one row per harness on each task). [ADR 0003](docs/adr/0003-storage-and-live-events.md).
   On Postgres, live events go through the database with `LISTEN/NOTIFY`, so any replica can
   stream a run another replica started. [ADR 0008](docs/adr/0008-live-events-in-postgres.md).
   Optional quotas (rate limit, monthly token budget) answer `429`. [ADR 0006](docs/adr/0006-quotas-in-the-database.md).
@@ -307,6 +308,15 @@ the live site after each release.
 
 Runs started through the API or with `shootout run --store` are stored. One command rebuilds
 the leaderboard from them: `uv run shootout leaderboard` (add `--json leaderboard.json` to write it).
+
+The average across tasks hides where a harness loses: one slow or failing task looks like a
+small dip. `GET /leaderboard?by=task` and the "By task" switch on the leaderboard page give pass
+rate and p50/p95 latency per harness on each task, tasks in id order and harnesses ranked
+within each task as on the main table.
+
+```bash
+curl -s 'http://localhost:8000/leaderboard?by=task' | jq '.[] | {task_id, harness, pass_rate, p50_ms}'
+```
 
 ### Exporting trajectories
 
