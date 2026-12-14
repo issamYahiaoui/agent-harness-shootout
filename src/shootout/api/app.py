@@ -5,7 +5,7 @@ import uuid
 from collections.abc import AsyncGenerator
 from contextlib import ExitStack, asynccontextmanager
 from importlib.metadata import version as package_version
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,7 +19,13 @@ from shootout.adapters.persistence.usage_ledger import SqlUsageLedger
 from shootout.adapters.tools.fixture_http import serve_fixtures
 from shootout.adapters.tools.mcp_toolbox import FIXTURES
 from shootout.api.body_limit import BodySizeLimit
-from shootout.api.schemas import RunView, StandingView, StartRun, TaskView
+from shootout.api.schemas import (
+    RunView,
+    StandingView,
+    StartRun,
+    TaskStandingView,
+    TaskView,
+)
 from shootout.application.ports import ModelSource
 from shootout.application.quota import QuotaGate
 from shootout.application.run_service import RunService
@@ -125,7 +131,12 @@ def create_app(settings: Settings | None = None, models: ModelSource | None = No
         yield ServerSentEvent(event="run", data=view.model_dump(mode="json"))
 
     @app.get("/leaderboard")
-    async def get_leaderboard(service: Service) -> list[StandingView]:
+    async def get_leaderboard(
+        service: Service, by: Literal["harness", "task"] = "harness"
+    ) -> list[StandingView] | list[TaskStandingView]:
+        """One row per harness, or with `by=task` one row per harness on each task."""
+        if by == "task":
+            return [TaskStandingView.of_task(row) for row in await service.leaderboard_by_task()]
         return [StandingView.of(standing) for standing in await service.leaderboard()]
 
     return app
