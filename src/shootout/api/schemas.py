@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from shootout.adapters.export.c1 import C1Trajectory, export_c1
-from shootout.domain.scoring import RunRecord, Standing
+from shootout.domain.scoring import RunRecord, Standing, TaskStanding
 from shootout.domain.task import Task
 
 
@@ -73,6 +73,16 @@ class StandingView(BaseModel):
             mean_output_tokens=round(standing.mean_output_tokens, 1),
             mean_steps=round(standing.mean_steps, 2),
         )
+
+
+class TaskStandingView(StandingView):
+    """A row of `GET /leaderboard?by=task`: one harness on one task."""
+
+    task_id: str
+
+    @classmethod
+    def of_task(cls, row: TaskStanding) -> "TaskStandingView":
+        return cls(task_id=row.task_id, **StandingView.of(row.standing).model_dump())
 
 
 class TaskView(BaseModel):

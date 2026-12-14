@@ -99,4 +99,8 @@
   .controls .select {
     height: 46px;
   }
+  /* Chips that pick a view of the table below: 16px above it, the same gap as its controls. */
+  .view-switch {
+    margin-bottom: var(--space-16);
+  }
 }

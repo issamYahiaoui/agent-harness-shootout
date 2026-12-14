@@ -9,6 +9,7 @@ import {
   FinishedEventSchema,
   HarnessListSchema,
   LeaderboardSchema,
+  TaskLeaderboardSchema,
   RUN_EVENT_TYPES,
   RunViewSchema,
   StartRunSchema,
@@ -20,6 +21,7 @@ import {
   type RunView,
   type StartRun,
   type Standing,
+  type TaskStanding,
   type Task,
 } from "./schemas";
 
@@ -95,6 +97,8 @@ export function createClient(options: ClientOptions = {}) {
     listHarnesses: (): Promise<string[]> => request("/harnesses", HarnessListSchema),
     listTasks: (): Promise<Task[]> => request("/tasks", TaskListSchema),
     leaderboard: (): Promise<Standing[]> => request("/leaderboard", LeaderboardSchema),
+    leaderboardByTask: (): Promise<TaskStanding[]> =>
+      request("/leaderboard?by=task", TaskLeaderboardSchema),
 
     async startRun(body: StartRun): Promise<RunView> {
       const payload = StartRunSchema.safeParse(body);

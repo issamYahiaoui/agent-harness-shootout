@@ -80,6 +80,9 @@ export const StandingSchema = z.object({
   mean_steps: z.number().nonnegative(),
 });
 export const LeaderboardSchema = z.array(StandingSchema);
+/** `GET /leaderboard?by=task`: one row per harness on each task. */
+export const TaskStandingSchema = StandingSchema.extend({ task_id: z.string() });
+export const TaskLeaderboardSchema = z.array(TaskStandingSchema);
 
 export const StartRunSchema = z.strictObject({
   harness: z.string().min(1).max(64),
@@ -120,6 +123,7 @@ export type Trajectory = z.infer<typeof TrajectorySchema>;
 export type StopReason = z.infer<typeof StopReasonSchema>;
 export type RunView = z.infer<typeof RunViewSchema>;
 export type Standing = z.infer<typeof StandingSchema>;
+export type TaskStanding = z.infer<typeof TaskStandingSchema>;
 export type StartRun = z.infer<typeof StartRunSchema>;
 export type StartedEvent = z.infer<typeof StartedEventSchema>;
 export type StepEvent = z.infer<typeof StepEventSchema>;

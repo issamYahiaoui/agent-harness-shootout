@@ -10,7 +10,7 @@ schemas in `lib/schemas.ts`.
 | `/`            | Pick a harness and a task, start a run, watch each tool call (name, arguments, result or error, duration), then the final answer, stop reason, pass/fail, tokens and duration. |
 | `/runs/[id]`   | Permalink of one run, rendered on the server. A run that is still going is followed live.                                                                                      |
 | `/compare`     | One task, two harnesses, started together and streamed side by side, then a table of steps, tokens, duration and pass/fail.                                                    |
-| `/leaderboard` | Pass rate, p50/p95 latency, mean tokens and steps per harness, from every stored run.                                                                                          |
+| `/leaderboard` | Pass rate, p50/p95 latency, mean tokens and steps per harness, from every stored run; "By task" (`?by=task`) splits it per harness on each task.                               |
 
 ## Run it
 

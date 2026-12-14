@@ -135,7 +135,14 @@ async function main(): Promise<void> {
     await settle(first, "/");
     const permalink = await first.getByRole("link", { name: "Permalink" }).getAttribute("href");
     await first.close();
-    const paths = ["/", "/compare", "/leaderboard", permalink ?? "/", "/no-such-page"];
+    const paths = [
+      "/",
+      "/compare",
+      "/leaderboard",
+      "/leaderboard?by=task",
+      permalink ?? "/",
+      "/no-such-page",
+    ];
 
     for (const width of WIDTHS) {
       for (const theme of THEMES) {

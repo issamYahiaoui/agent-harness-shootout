@@ -32,6 +32,26 @@ describe("createClient", () => {
     await expect(client.leaderboard()).rejects.toBeInstanceOf(ApiError);
   });
 
+  it("asks for the leaderboard by task", async () => {
+    const row = {
+      task_id: "calc-arithmetic",
+      harness: "baseline",
+      runs: 2,
+      passed: 2,
+      pass_rate: 1,
+      p50_ms: 40,
+      p95_ms: 55,
+      mean_input_tokens: 120,
+      mean_output_tokens: 12,
+      mean_steps: 1,
+    };
+    const { client, fetch } = clientReturning([row]);
+    await expect(client.leaderboardByTask()).resolves.toEqual([row]);
+    expect(fetch).toHaveBeenCalledWith("http://api.test/leaderboard?by=task", {
+      cache: "no-store",
+    });
+  });
+
   it("posts a run and parses the 202 RunView", async () => {
     const running = finishedRun({ status: "running", passed: null, trajectory: null });
     const { client, fetch } = clientReturning(running, 202);

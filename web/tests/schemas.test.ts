@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   LeaderboardSchema,
+  TaskLeaderboardSchema,
   RunViewSchema,
   StartRunSchema,
   StepEventSchema,
@@ -99,6 +100,12 @@ describe("LeaderboardSchema", () => {
 
   it("rejects a fractional latency", () => {
     expect(LeaderboardSchema.safeParse([{ ...standing, p50_ms: 1.5 }]).success).toBe(false);
+  });
+
+  it("accepts per-task standings and needs their task id", () => {
+    const row = { ...standing, task_id: "calc-arithmetic" };
+    expect(TaskLeaderboardSchema.parse([row])).toEqual([row]);
+    expect(TaskLeaderboardSchema.safeParse([standing]).success).toBe(false);
   });
 });
 

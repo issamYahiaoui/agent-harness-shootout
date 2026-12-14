@@ -58,6 +58,14 @@ class Standing:
         return self.passed / self.runs if self.runs else 0.0
 
 
+@dataclass(frozen=True, slots=True)
+class TaskStanding:
+    """One harness's row on one task: where an average across tasks hides a loss."""
+
+    task_id: str
+    standing: Standing
+
+
 def percentile(values: Sequence[int], fraction: float) -> int:
     """Nearest-rank percentile: the smallest value with `fraction` of the values at or below it."""
     if not values:
@@ -74,6 +82,18 @@ def leaderboard(runs: Iterable[ScoredRun]) -> list[Standing]:
         by_harness[run.result.harness].append(run)
     standings = [_standing(name, group) for name, group in by_harness.items()]
     return sorted(standings, key=lambda s: (-s.pass_rate, s.p50_ms, s.harness))
+
+
+def leaderboard_by_task(runs: Iterable[ScoredRun]) -> list[TaskStanding]:
+    """Standings per task and harness: tasks by id, harnesses ranked as on `leaderboard`."""
+    by_task: dict[str, list[ScoredRun]] = defaultdict(list)
+    for run in runs:
+        by_task[run.result.task_id].append(run)
+    return [
+        TaskStanding(task_id=task_id, standing=standing)
+        for task_id in sorted(by_task)
+        for standing in leaderboard(by_task[task_id])
+    ]
 
 
 def _standing(harness: str, runs: list[ScoredRun]) -> Standing:

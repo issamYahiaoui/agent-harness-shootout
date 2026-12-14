@@ -20,7 +20,15 @@ from shootout.application.ports import (
 )
 from shootout.application.quota import QuotaGate
 from shootout.domain.messages import ToolSpec
-from shootout.domain.scoring import RunRecord, ScoredRun, Standing, leaderboard, score
+from shootout.domain.scoring import (
+    RunRecord,
+    ScoredRun,
+    Standing,
+    TaskStanding,
+    leaderboard,
+    leaderboard_by_task,
+    score,
+)
 from shootout.domain.task import Limits, Task
 from shootout.domain.trajectory import JsonValue
 
@@ -122,6 +130,9 @@ class RunService:
 
     async def leaderboard(self) -> list[Standing]:
         return leaderboard(await self._runs.finished())
+
+    async def leaderboard_by_task(self) -> list[TaskStanding]:
+        return leaderboard_by_task(await self._runs.finished())
 
     async def _execute_in_background(
         self, record: RunRecord, harness: AgentHarness, task: Task, limits: Limits

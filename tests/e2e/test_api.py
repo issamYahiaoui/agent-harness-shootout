@@ -61,6 +61,44 @@ def test_run_stream_and_leaderboard(database_url: str) -> None:
         assert board[0]["pass_rate"] == 1.0
 
 
+def test_leaderboard_by_task(database_url: str) -> None:
+    with client(database_url) as api:
+        for harness, task in [
+            ("baseline", "calc-arithmetic"),
+            ("baseline", "open-orders-audit"),
+            ("pydantic-ai", "calc-arithmetic"),
+        ]:
+            run_id = api.post("/runs", json={"harness": harness, "task_id": task}).json()["id"]
+            wait_finished(api, run_id)
+
+        response = api.get("/leaderboard", params={"by": "task"})
+        assert response.status_code == 200
+        rows = response.json()
+        # Tasks by id; within a task harnesses rank by pass rate, then latency.
+        assert [row["task_id"] for row in rows] == [
+            "calc-arithmetic",
+            "calc-arithmetic",
+            "open-orders-audit",
+        ]
+        assert {(row["task_id"], row["harness"]) for row in rows} == {
+            ("calc-arithmetic", "baseline"),
+            ("calc-arithmetic", "pydantic-ai"),
+            ("open-orders-audit", "baseline"),
+        }
+        for row in rows:
+            assert (row["runs"], row["pass_rate"]) == (1, 1.0)
+            assert row["p50_ms"] >= 0
+
+        by_harness = api.get("/leaderboard", params={"by": "harness"}).json()
+        assert by_harness == api.get("/leaderboard").json()
+        assert {row["harness"]: row["runs"] for row in by_harness} == {
+            "baseline": 2,
+            "pydantic-ai": 1,
+        }
+        assert all("task_id" not in row for row in by_harness)
+        assert api.get("/leaderboard", params={"by": "model"}).status_code == 422
+
+
 def test_finished_runs_replay_from_storage_after_restart(database_url: str) -> None:
     with client(database_url) as api:
         run_id = api.post("/runs", json={"harness": "baseline", "task_id": "calc-arithmetic"})
