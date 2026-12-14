@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.12.0...v0.13.0) (2026-12-14)
+
+### Features
+
+* **api:** leaderboard per task with GET /leaderboard?by=task ([c9fee41](https://github.com/issamYahiaoui/agent-harness-shootout/commit/c9fee41efe73b202cb3030892048b0be45042d14))
+* **web:** switch the leaderboard between harness and task views ([6e3a29c](https://github.com/issamYahiaoui/agent-harness-shootout/commit/6e3a29cc7e424ec3fef83d113488c89c6729cd6e))
+
 ## [0.12.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.11.0...v0.12.0) (2026-12-11)
 
 ### Features
