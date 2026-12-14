@@ -1,7 +1,8 @@
 /**
  * Drives the playground like a first-time visitor: the default example must show a passing
  * result without any input, a preset must start from the keyboard, and an edited input must run.
- * Then the same page on a phone-sized screen, in both themes.
+ * The leaderboard then shows those runs per task. Last, the same page on a phone-sized screen,
+ * in both themes.
  *
  * Runs against any deployment: WEB_URL (default http://localhost:3000). CI runs it against a
  * local stack, and the deploy job runs it against the live site after each release.
@@ -64,6 +65,21 @@ async function editedInput(page: Page): Promise<void> {
   console.log("edited input: passed");
 }
 
+async function leaderboardByTask(page: Page): Promise<void> {
+  await page.goto(`${WEB_URL}/leaderboard`);
+  await page.getByTestId("leaderboard").waitFor();
+  const byTask = page.getByRole("button", { name: "By task" });
+  await byTask.click();
+  const table = page.getByTestId("leaderboard-by-task");
+  await table.waitFor();
+  assert.match(page.url(), /[?&]by=task\b/, "the view is in the URL, so it can be linked");
+  assert.equal(await byTask.getAttribute("aria-pressed"), "true");
+  await table.getByRole("searchbox").fill("fetch-order-status");
+  const row = table.getByRole("row").filter({ hasText: "openai-agents" });
+  assert.match(await row.first().innerText(), /fetch-order-status/, "the edited run has a row");
+  console.log("leaderboard by task: the edited run's task and harness have a row");
+}
+
 async function noHorizontalScroll(page: Page, theme: string): Promise<void> {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -104,6 +120,7 @@ async function main(): Promise<void> {
     await defaultExample(page);
     await presetByKeyboard(page);
     await editedInput(page);
+    await leaderboardByTask(page);
     await onAPhone(browser);
   } finally {
     await browser.close();
