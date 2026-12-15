@@ -34,7 +34,7 @@ Or just the suite in a terminal: `uv sync && uv run shootout run`.
 
 ## The headline number
 
-On the same scripted model and the same tools, every harness solves all thirteen tasks,
+On the same scripted model and the same tools, every harness solves all fourteen tasks,
 including the three that start with a failing tool call. What
 differs is the cost of the loop itself: Pydantic AI, the OpenAI Agents SDK and LangGraph add
 about 10 ms (p50) per run over the hand-written baseline loop; the Claude Agent SDK adds about
@@ -126,6 +126,9 @@ flowchart LR
   the contract suite checks all three on every harness. Each task lists the steps that are
   meant to fail (`Task.failing_steps`), so a real-model run shows which harnesses hand errors
   back in a form the model can act on.
+- **Long-context task.** `long-manifest-audit` reads three manifests of about 14,000 characters
+  each, so the conversation outgrows the baseline's context budget. See
+  [Context trimming](#context-trimming).
 - **Tools.** FastMCP tools called over MCP in-process; each run gets a fresh server, so the
   notebook never leaks between runs. `fetch` does real HTTP against a local fixture server.
 - **One model for every harness.** Each SDK adapter hands its SDK a bridge to the `ChatModel`
@@ -195,6 +198,33 @@ began, and the report's `overlap` column is the most calls that ran at the same 
 start offset is kept in memory and in the benchmark's raw results; it is not part of the C1
 document, so stored runs and `--out` files do not carry it. The contract suite runs every test
 in both modes and checks that calls overlap only with `--parallel-tools`.
+
+### Context trimming
+
+The baseline loop has a context budget of 32,000 characters (about 8,000 tokens). When a
+request would pass it, the loop leaves the oldest tool exchanges out, each one whole (the
+assistant turn and the results that answer it), keeps the system prompt, the task and the most
+recent exchange, and adds a note saying how many exchanges were left out. The SDK adapters
+send the whole conversation every turn.
+
+The `long-manifest-audit` task makes the difference visible: it fetches three manifests of
+about 14,000 characters, one per turn, then adds up a figure from each.
+
+```bash
+uv run shootout run --task long-manifest-audit
+```
+
+The report's `trimmed` column counts the exchanges left out over the run: the baseline leaves
+the first manifest out of its last two requests, the SDK harnesses leave nothing out. Every
+trim is recorded on the run result (`RunResult.context_trims`: the turn, the exchanges and
+characters left out, the characters sent). Like `started_ms`, trims are not part of the C1
+document. The benchmark's context trimming table in [By the numbers](#by-the-numbers)
+shows what it saves in input tokens.
+
+What it costs: on the scripted model every harness passes, because the script does not depend
+on what the model sees. A real model on the baseline adds up the manifests without the first
+one in view; it has the note and can fetch again, or it can get the sum wrong. The SDK
+harnesses pay for every manifest on every turn instead. [ADR 0011](docs/adr/0011-context-trimming-on-the-run-result.md).
 
 ### Running against a real model
 
@@ -374,7 +404,7 @@ for run in trajassert.load_c1_lines(Path("runs.jsonl")):
 ## When not to use this
 
 - To pick a model, or to measure how well an agent reasons: by default the fake model does the
-  reasoning, and the real-model mode runs only thirteen small tasks.
+  reasoning, and the real-model mode runs only fourteen small tasks.
 - To measure provider latency, retry behaviour or an SDK's own streaming: the bridges skip the
   vendor clients. Time to first chunk is measured only at the port, for the baseline and
   Pydantic AI.
