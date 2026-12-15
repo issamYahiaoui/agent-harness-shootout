@@ -72,6 +72,20 @@ def peak_concurrency(steps: Sequence[Step]) -> int:
 
 
 @dataclass(frozen=True, slots=True)
+class ContextTrim:
+    """Before model request `turn` (1-based), the harness left old tool exchanges out.
+
+    An exchange is one assistant turn and the tool results that answer it. `chars` is how much
+    text was left out, `kept_chars` how much was sent. Not part of C1.
+    """
+
+    turn: int
+    exchanges: int
+    chars: int
+    kept_chars: int
+
+
+@dataclass(frozen=True, slots=True)
 class RunResult:
     run_id: str
     task_id: str
@@ -84,6 +98,13 @@ class RunResult:
     duration_ms: int
     error: str | None = field(default=None)
     """Why the run failed when `stop_reason` is `error`. Not part of C1."""
+    context_trims: tuple[ContextTrim, ...] = ()
+    """Every request the harness sent with part of the conversation left out. Not part of C1."""
+
+    @property
+    def trimmed_exchanges(self) -> int:
+        """Tool exchanges left out, summed over requests (one exchange left out twice counts 2)."""
+        return sum(trim.exchanges for trim in self.context_trims)
 
     def to_c1(self) -> dict[str, Any]:
         """Serialise as a C1 trajectory document."""

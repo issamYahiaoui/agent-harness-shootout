@@ -15,13 +15,15 @@ Around that loop sit three guards:
 - a step limit: at most `limits.max_turns` model requests (enforced by `RunRecorder`);
 - a timeout on the whole run (enforced by `run_within_limits`);
 - context trimming: when the conversation grows past a character budget, the oldest
-  tool exchanges are dropped, whole, so no tool result loses the call it answers.
+  tool exchanges are dropped, whole, so no tool result loses the call it answers. The run
+  records every trim (`RunResult.context_trims`).
 """
 
 import asyncio
 import json
 import time
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import override
 
 from shootout.application.ports import AgentHarness, ChatModel, ModelSource, ToolBox, ToolOutcome
@@ -78,7 +80,8 @@ class BaselineHarness(AgentHarness):
         while True:
             recorder.begin_turn()
             context = trim_context(messages, self._context_budget_chars)
-            response = await final_response(model.stream(context, specs))
+            recorder.record_trim(context.exchanges_dropped, context.chars_dropped, context.chars)
+            response = await final_response(model.stream(context.messages, specs))
             recorder.add_usage(response.usage)
             messages.append(Message(Role.ASSISTANT, response.text, response.tool_calls))
             if response.is_final:
@@ -102,7 +105,17 @@ def render_outcome(outcome: ToolOutcome) -> str:
     return json.dumps(outcome.result, ensure_ascii=False)
 
 
-def trim_context(messages: Sequence[Message], budget_chars: int) -> list[Message]:
+@dataclass(frozen=True, slots=True)
+class TrimmedContext:
+    """What one request sends, and what was left out to fit the budget."""
+
+    messages: list[Message]
+    exchanges_dropped: int
+    chars_dropped: int
+    chars: int
+
+
+def trim_context(messages: Sequence[Message], budget_chars: int) -> TrimmedContext:
     """Drop the oldest tool exchanges until the conversation fits the budget.
 
     The first two messages (system prompt and task) are always kept, and so is the most
@@ -111,13 +124,13 @@ def trim_context(messages: Sequence[Message], budget_chars: int) -> list[Message
     A short note tells the model how many exchanges were removed.
     """
     head, exchanges = list(messages[:2]), _group_exchanges(messages[2:])
-    dropped = 0
-    while len(exchanges) > 1 and _size(head, exchanges) > budget_chars:
-        exchanges.pop(0)
-        dropped += 1
+    dropped: list[list[Message]] = []
+    while len(exchanges) > 1 and _size([*head, *_flat(exchanges)]) > budget_chars:
+        dropped.append(exchanges.pop(0))
     if dropped:
-        head.append(Message(Role.USER, f"[{dropped} earlier tool exchange(s) trimmed]"))
-    return head + [message for exchange in exchanges for message in exchange]
+        head.append(Message(Role.USER, f"[{len(dropped)} earlier tool exchange(s) trimmed]"))
+    kept = [*head, *_flat(exchanges)]
+    return TrimmedContext(kept, len(dropped), _size(_flat(dropped)), _size(kept))
 
 
 def _group_exchanges(messages: Sequence[Message]) -> list[list[Message]]:
@@ -130,8 +143,12 @@ def _group_exchanges(messages: Sequence[Message]) -> list[list[Message]]:
     return exchanges
 
 
-def _size(head: Sequence[Message], exchanges: Sequence[Sequence[Message]]) -> int:
-    messages = [*head, *(message for exchange in exchanges for message in exchange)]
+def _flat(exchanges: Sequence[Sequence[Message]]) -> list[Message]:
+    return [message for exchange in exchanges for message in exchange]
+
+
+def _size(messages: Sequence[Message]) -> int:
+    """Characters of text and tool call arguments: what the budget counts."""
     return sum(
         len(m.content) + sum(len(c.name) + len(json.dumps(c.arguments)) for c in m.tool_calls)
         for m in messages

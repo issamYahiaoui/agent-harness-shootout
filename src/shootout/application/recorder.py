@@ -11,7 +11,14 @@ from shootout.application.ports import ToolBox, ToolOutcome
 from shootout.domain.errors import StepLimitExceededError
 from shootout.domain.messages import ToolSpec
 from shootout.domain.task import Limits, Task
-from shootout.domain.trajectory import JsonValue, RunResult, Step, StopReason, Usage
+from shootout.domain.trajectory import (
+    ContextTrim,
+    JsonValue,
+    RunResult,
+    Step,
+    StopReason,
+    Usage,
+)
 
 type Clock = Callable[[], float]
 """Monotonic seconds."""
@@ -39,6 +46,7 @@ class RunRecorder:
         """One slot per tool call, in the order the calls started; `None` while running."""
         self._starts: list[float] = []
         self._usage = Usage()
+        self._trims: list[ContextTrim] = []
         self._turns = 0
         self._started = clock()
 
@@ -54,6 +62,11 @@ class RunRecorder:
 
     def add_usage(self, usage: Usage) -> None:
         self._usage = self._usage + usage
+
+    def record_trim(self, exchanges: int, chars: int, kept_chars: int) -> None:
+        """The request of the current turn leaves `exchanges` old tool exchanges out."""
+        if exchanges:
+            self._trims.append(ContextTrim(self._turns, exchanges, chars, kept_chars))
 
     def start_step(self) -> int:
         """Reserve the next step for a call that starts now; returns its slot.
@@ -96,6 +109,7 @@ class RunRecorder:
             usage=self._usage,
             duration_ms=_ms(self.clock() - self._started),
             error=error,
+            context_trims=tuple(self._trims),
         )
 
     def _finished_steps(self) -> tuple[Step, ...]:
