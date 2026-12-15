@@ -2,7 +2,9 @@
 
 The first ten tasks are happy paths. The three recovery tasks start from an instruction that
 invites a wrong first call: the tool fails, and a harness passes only if the error reaches the
-model and the run carries on to a corrected call.
+model and the run carries on to a corrected call. The long-context task reads three manifests
+of about 14,000 characters each, so the conversation outgrows the baseline's context budget and
+the trimming shows (see `RunResult.context_trims`).
 """
 
 from shootout.domain.checkers import ContainsChecker, ExactChecker, NumericChecker
@@ -133,7 +135,21 @@ RECOVERY_TASKS: tuple[Task, ...] = (
     ),
 )
 
-TASKS: tuple[Task, ...] = CORE_TASKS + RECOVERY_TASKS
+LONG_CONTEXT_TASKS: tuple[Task, ...] = (
+    Task(
+        id="long-manifest-audit",
+        prompt=(
+            "How many pallets are flagged for inspection today across the Ostrava, Lindgrove "
+            "and Port Senna warehouses? Each warehouse posts its daily manifest at "
+            "/manifests/{warehouse}, for example /manifests/port-senna. Fetch them one at a "
+            "time, then add up the flagged pallets with the calculator."
+        ),
+        checker=NumericChecker(79),
+        expected_tools=("fetch", "fetch", "fetch", "calculator"),
+    ),
+)
+
+TASKS: tuple[Task, ...] = CORE_TASKS + RECOVERY_TASKS + LONG_CONTEXT_TASKS
 
 
 def get_task(task_id: str) -> Task:

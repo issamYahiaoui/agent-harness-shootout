@@ -4,6 +4,7 @@ The scripts solve each task the way a careful model would, so every harness can 
 tested end to end without an API key. Tool results are real: the tools run against
 the fixtures, and only the model's side of the conversation is fixed. The recovery scripts
 make a wrong call first, as a model reading the instruction literally would, then correct it.
+The long-context script reads one large manifest per turn, as the prompt asks.
 """
 
 from shootout.domain.script import ScriptedTurn, answer, calls
@@ -81,5 +82,12 @@ SCRIPTS: dict[str, tuple[ScriptedTurn, ...]] = {
         calls(("notebook_write", {"key": "dock7", "text": "dock 7 closed"})),
         calls(("notebook_read", {"key": "dock7"})),
         answer("There was no note, so I saved one; it says: dock 7 closed."),
+    ),
+    "long-manifest-audit": (
+        calls(("fetch", {"path": "/manifests/ostrava"})),
+        calls(("fetch", {"path": "/manifests/lindgrove"})),
+        calls(("fetch", {"path": "/manifests/port-senna"})),
+        calls(("calculator", {"expression": "26 + 26 + 27"})),
+        answer("79 pallets are flagged for inspection across the three warehouses."),
     ),
 }

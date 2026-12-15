@@ -6,12 +6,12 @@ from shootout.domain.checkers import ContainsChecker
 from shootout.domain.errors import UnknownHarnessError, UnknownTaskError
 from shootout.domain.task import Task
 from shootout.suite.scripts import SCRIPTS
-from shootout.suite.tasks import CORE_TASKS, RECOVERY_TASKS, TASKS, get_task
+from shootout.suite.tasks import CORE_TASKS, LONG_CONTEXT_TASKS, RECOVERY_TASKS, TASKS, get_task
 
 
-def test_ten_core_tasks_and_three_recovery_tasks_with_one_to_six_tool_calls() -> None:
-    assert (len(CORE_TASKS), len(RECOVERY_TASKS)) == (10, 3)
-    assert len({task.id for task in TASKS}) == 13
+def test_core_recovery_and_long_context_tasks_with_one_to_six_tool_calls() -> None:
+    assert (len(CORE_TASKS), len(RECOVERY_TASKS), len(LONG_CONTEXT_TASKS)) == (10, 3, 1)
+    assert len({task.id for task in TASKS}) == 14
     assert all(1 <= len(task.expected_tools) <= 6 for task in TASKS)
     assert {task.checker.kind for task in TASKS} == {"exact", "numeric", "contains"}
 
