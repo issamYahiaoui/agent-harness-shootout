@@ -215,7 +215,7 @@ def _print_tasks() -> None:
 
 def _print_report(runs: Sequence[ScoredRun]) -> None:
     header = f"{'harness':<12} {'task':<26} {'result':<6} {'stop':<11} {'steps':>5} "
-    header += f"{'overlap':>7} {'tokens in/out':>14} {'ms':>6}"
+    header += f"{'overlap':>7} {'trimmed':>7} {'tokens in/out':>14} {'ms':>6}"
     print(header)
     print("-" * len(header))
     for run in runs:
@@ -224,10 +224,11 @@ def _print_report(runs: Sequence[ScoredRun]) -> None:
         print(
             f"{r.harness:<12} {r.task_id:<26} {'pass' if run.passed else 'FAIL':<6} "
             f"{r.stop_reason.value:<11} {len(r.steps):>5} {peak_concurrency(r.steps):>7} "
-            f"{tokens:>14} {r.duration_ms:>6}"
+            f"{r.trimmed_exchanges:>7} {tokens:>14} {r.duration_ms:>6}"
         )
     passed = sum(run.passed for run in runs)
     print("\noverlap: the most tool calls that ran at the same time in the run")
+    print("trimmed: old tool exchanges left out of model requests to fit the context budget")
     print(f"{passed}/{len(runs)} passed")
 
 

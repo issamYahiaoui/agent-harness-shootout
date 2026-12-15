@@ -16,9 +16,9 @@ def test_runs_the_suite_and_writes_c1_trajectories(
 ) -> None:
     assert main(["run", "--harness", "baseline", "--out", str(tmp_path)]) == 0
     report = capsys.readouterr().out
-    assert "13/13 passed" in report
+    assert "14/14 passed" in report
     files = sorted(tmp_path.glob("*.json"))
-    assert len(files) == 13
+    assert len(files) == 14
     document = json.loads((tmp_path / "baseline-open-orders-audit.json").read_text())
     assert document["stop_reason"] == "completed"
     assert len(document["steps"]) == 6
@@ -31,6 +31,20 @@ def test_parallel_tools_runs_every_harness_through_the_suite(
     report = capsys.readouterr().out
     assert "5/5 passed" in report
     assert "overlap" in report
+
+
+def test_report_shows_which_harness_trimmed_the_context(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert main(["run", "--task", "long-manifest-audit"]) == 0
+    rows = {
+        line.split()[0]: line.split()
+        for line in capsys.readouterr().out.splitlines()
+        if "long-manifest-audit" in line
+    }
+    trimmed_column = 6  # harness task result stop steps overlap trimmed ...
+    assert rows["baseline"][trimmed_column] == "2"
+    assert {row[trimmed_column] for name, row in rows.items() if name != "baseline"} == {"0"}
 
 
 def test_reports_failures_with_exit_code(capsys: pytest.CaptureFixture[str]) -> None:
