@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.14.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.13.0...v0.14.0) (2026-12-15)
+
+### Features
+
+* benchmark input tokens on tasks where a harness trims its context ([6ee57fd](https://github.com/issamYahiaoui/agent-harness-shootout/commit/6ee57fd019f749ebdd13c67518429ce563bfd5e8))
+* **cli:** show trimmed exchanges in the run report ([ca1e36e](https://github.com/issamYahiaoui/agent-harness-shootout/commit/ca1e36e4a41ee173c95b40f34203e0caec929fe3))
+* long-context task that outgrows the baseline's context budget ([6924e2f](https://github.com/issamYahiaoui/agent-harness-shootout/commit/6924e2f28a01d12897a69581d81f9a7fb6ed477d))
+* record every context trim on the run result ([59f2f7f](https://github.com/issamYahiaoui/agent-harness-shootout/commit/59f2f7f85862aaa62f1ee46ebfe8704cf971c234))
+
 ## [0.13.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.12.0...v0.13.0) (2026-12-14)
 
 ### Features
