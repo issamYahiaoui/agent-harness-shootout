@@ -41,7 +41,7 @@ session sent that session's context (including the signed-in user's email) to th
   recording made on macOS replays only on macOS.
 - An SDK upgrade that changes what a harness sends makes the replay miss with a diff against
   the nearest tape. That is intended: the tapes are re-recorded in the same pull request.
-- Recording from a provider spends tokens for 5 harnesses times 13 tasks; a small model keeps
+- Recording from a provider spends tokens for 5 harnesses times 14 tasks; a small model keeps
   that to a few cents. Recorded failures replay as failures.
 - Requests are matched in order when the same request was recorded more than once, so replay
   runs the harnesses in the order they were recorded (the CLI's order).

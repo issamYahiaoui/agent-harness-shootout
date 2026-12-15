@@ -7,6 +7,7 @@ test runs with the tool calls of a turn executed one at a time and concurrently.
 import pytest
 
 from shootout.adapters.export.c1 import export_c1
+from shootout.adapters.harnesses.baseline import DEFAULT_CONTEXT_BUDGET_CHARS
 from shootout.adapters.harnesses.registry import create_harness, harness_names
 from shootout.adapters.models.scripted import FAKE_MODEL_NAME, ScriptedModelSource
 from shootout.adapters.tools.delayed import DelayedToolEnvironment
@@ -216,3 +217,23 @@ async def test_tool_execution_mode_decides_whether_calls_overlap(
     assert [s.started_ms for s in steps] == sorted(s.started_ms for s in steps)
     expected_peak = 3 if tool_execution is ToolExecution.PARALLEL else 1
     assert peak_concurrency(steps) == expected_peak
+
+
+async def test_long_context_task_shows_who_trims(
+    harness_name: str, tool_execution: ToolExecution, tool_env: McpToolEnvironment
+) -> None:
+    """Only the baseline trims; the SDK harnesses send the whole conversation every turn."""
+    run = await runner(harness_name, tool_execution, tool_env).run_one(
+        get_task("long-manifest-audit")
+    )
+    result = run.result
+    assert run.passed, (result.stop_reason, result.error)
+    if harness_name != "baseline":
+        assert result.context_trims == ()
+        return
+    # Three manifests of about 14,000 characters do not fit a 32,000-character budget, so
+    # the requests after the third fetch leave the first manifest out.
+    assert [trim.turn for trim in result.context_trims] == [4, 5]
+    assert all(trim.exchanges == 1 for trim in result.context_trims)
+    assert all(trim.chars > 13_000 for trim in result.context_trims)
+    assert all(trim.kept_chars <= DEFAULT_CONTEXT_BUDGET_CHARS for trim in result.context_trims)

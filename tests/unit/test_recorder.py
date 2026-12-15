@@ -8,7 +8,7 @@ from shootout.application.recorder import Clock, RunRecorder, run_within_limits
 from shootout.domain.checkers import ExactChecker
 from shootout.domain.errors import StepLimitExceededError
 from shootout.domain.task import Limits, Task
-from shootout.domain.trajectory import StopReason, peak_concurrency
+from shootout.domain.trajectory import ContextTrim, StopReason, peak_concurrency
 
 TASK = Task("t", "prompt", ExactChecker("x"), ())
 
@@ -24,6 +24,19 @@ def test_turn_budget_is_enforced() -> None:
     with pytest.raises(StepLimitExceededError):
         recorder.begin_turn()
     assert recorder.turns == 2
+
+
+def test_trims_are_recorded_against_the_turn_they_shrank() -> None:
+    recorder = RunRecorder(TASK, "h", "m", Limits())
+    recorder.begin_turn()
+    recorder.record_trim(0, 0, 900)  # nothing left out: not a trim
+    recorder.begin_turn()
+    recorder.record_trim(1, 500, 900)
+    recorder.begin_turn()
+    recorder.record_trim(2, 1000, 950)
+    result = recorder.finish(StopReason.COMPLETED, "x")
+    assert result.context_trims == (ContextTrim(2, 1, 500, 900), ContextTrim(3, 2, 1000, 950))
+    assert result.trimmed_exchanges == 3
 
 
 def test_steps_are_indexed_and_timed_with_the_injected_clock() -> None:
