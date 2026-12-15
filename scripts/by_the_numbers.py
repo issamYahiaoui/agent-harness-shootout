@@ -37,7 +37,7 @@ README = ROOT / "README.md"
 START, END = "<!-- NUMBERS:START -->", "<!-- NUMBERS:END -->"
 
 WARMUP_PASSES = 1
-MEASURED_PASSES = 3  # 3 passes over the 13 tasks: 39 measured runs per harness
+MEASURED_PASSES = 3  # 3 passes over the 14 tasks: 42 measured runs per harness
 FAKE_DELAY_S = 0.02  # fixed delay per model turn, so provider time is known and constant
 TOOL_DELAY_S = 0.02  # fixed delay per tool call, so running calls together is visible
 
@@ -161,6 +161,7 @@ async def run_bench() -> dict[str, dict[str, list[dict[str, Any]]]]:
                      "input_tokens": r.result.usage.input_tokens,
                      "output_tokens": r.result.usage.output_tokens, "steps": len(r.result.steps),
                      "step_starts_ms": [s.started_ms for s in r.result.steps],
+                     "trimmed_exchanges": r.result.trimmed_exchanges,
                      "peak_tool_concurrency": peak_concurrency(r.result.steps)}
                     for r in runs
                 ]  # fmt: skip
@@ -210,7 +211,28 @@ def parallel_gain(
     return sorted(rows, key=lambda row: -row["saved_ms"])
 
 
+def context_trimming(raw: dict[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    """Per harness, on the tasks where some harness trimmed its context: what that changed."""
+    trimmed = {r["task"] for runs in raw.values() for r in runs if r["trimmed_exchanges"]}
+    if not trimmed:
+        return []
+    baseline_tokens = statistics.mean(
+        r["input_tokens"] for r in raw["baseline"] if r["task"] in trimmed
+    )
+    rows = []
+    for name, runs in raw.items():
+        mine = [r for r in runs if r["task"] in trimmed]
+        tokens = statistics.mean(r["input_tokens"] for r in mine)
+        rows.append({"harness": name, "tasks": sorted(trimmed), "runs": len(mine),
+                     "success_rate": sum(r["passed"] for r in mine) / len(mine),
+                     "mean_trimmed_exchanges": statistics.mean(r["trimmed_exchanges"] for r in mine),
+                     "mean_input_tokens": round(tokens),
+                     "input_tokens_vs_baseline": tokens / baseline_tokens - 1})  # fmt: skip
+    return sorted(rows, key=lambda row: row["mean_input_tokens"])
+
+
 def cmd_bench(_args: argparse.Namespace) -> None:
+    from shootout.adapters.harnesses.baseline import DEFAULT_CONTEXT_BUDGET_CHARS
     from shootout.suite.tasks import TASKS
 
     raw = asyncio.run(run_bench())
@@ -225,6 +247,8 @@ def cmd_bench(_args: argparse.Namespace) -> None:
         ),
         "summary": {mode: summarise(runs) for mode, runs in raw.items()},
         "parallel_gain": parallel_gain(raw["sequential"], raw["parallel"]),
+        "context_trimming": context_trimming(raw["sequential"]),
+        "context_budget_chars": DEFAULT_CONTEXT_BUDGET_CHARS,
         "raw": raw,
         "commit": git_commit(),
         "date": datetime.now(UTC).date().isoformat(),
@@ -286,6 +310,24 @@ def render() -> str:
             f"| {row['harness']} | {row['sequential_p50_ms']:.0f} | {row['parallel_p50_ms']:.0f} | "
             f"{row['saved_ms']:+.0f} |"
         )
+    trimming = b.get("context_trimming", [])
+    if trimming:
+        tasks = ", ".join(f"`{task}`" for task in trimming[0]["tasks"])
+        lines += [
+            "",
+            f"Context trimming, on the tasks that outgrow the baseline's "
+            f"{b['context_budget_chars']:,}-character budget ({tasks}); tools one at a time, "
+            "same runs as above:",
+            "",
+            "| Harness | Exchanges left out per run | Tokens in (mean) | Tokens in vs baseline | Success |",
+            "|---|---|---|---|---|",
+        ]
+        for row in trimming:
+            lines.append(
+                f"| {row['harness']} | {row['mean_trimmed_exchanges']:.0f} | "
+                f"{row['mean_input_tokens']:,} | {row['input_tokens_vs_baseline']:+.0%} | "
+                f"{row['success_rate']:.0%} |"
+            )
     lines.append(END)
     return "\n".join(lines)
 
