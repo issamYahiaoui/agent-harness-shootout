@@ -1,0 +1,76 @@
+harness      task                       result stop        steps overlap trimmed  tokens in/out     ms
+------------------------------------------------------------------------------------------------------
+baseline     calc-arithmetic            pass   completed       1       1       0         115/17     73
+baseline     search-founder             pass   completed       1       1       0         263/20     16
+baseline     fetch-order-status         pass   completed       1       1       0         157/14    115
+baseline     notebook-roundtrip         pass   completed       2       1       0         248/22     26
+baseline     search-calc-capacity       pass   completed       2       1       0         612/34     23
+baseline     fetch-calc-order-total     pass   completed       3       1       0         331/38     79
+baseline     search-fetch-inventory     pass   completed       2       1       0         416/25     62
+baseline     fetch-convert-usd          pass   completed       3       1       0         310/31    106
+baseline     inventory-total-notebook   pass   completed       4       1       0         874/52     81
+baseline     open-orders-audit          pass   completed       6       1       0        1343/59    158
+baseline     recover-order-id           pass   completed       3       1       0         611/37    109
+baseline     recover-calculator-syntax  pass   completed       3       1       0         392/32     75
+baseline     recover-missing-note       pass   completed       3       1       0         406/41     26
+baseline     long-manifest-audit        pass   completed       4       1       2       24989/52    156
+claude-agent calc-arithmetic            pass   completed       1       1       0         605/17    624
+claude-agent search-founder             pass   completed       1       1       0         753/20    508
+claude-agent fetch-order-status         pass   completed       1       1       0         647/14    609
+claude-agent notebook-roundtrip         pass   completed       2       1       0         982/22    708
+claude-agent search-calc-capacity       pass   completed       2       1       0        1346/34    613
+claude-agent fetch-calc-order-total     pass   completed       3       1       0        1065/38    751
+claude-agent search-fetch-inventory     pass   completed       2       1       0        1150/25    609
+claude-agent fetch-convert-usd          pass   completed       3       1       0        1045/31    732
+claude-agent inventory-total-notebook   pass   completed       4       1       0        2098/52    714
+claude-agent open-orders-audit          pass   completed       6       1       0        2566/59    838
+claude-agent recover-order-id           pass   completed       3       1       0        1591/37    722
+claude-agent recover-calculator-syntax  pass   completed       3       1       0        1370/32    736
+claude-agent recover-missing-note       pass   completed       3       1       0        1384/41    709
+claude-agent long-manifest-audit        pass   completed       4       1       0       33161/52    837
+langgraph    calc-arithmetic            pass   completed       1       1       0         115/17     24
+langgraph    search-founder             pass   completed       1       1       0         263/20     18
+langgraph    fetch-order-status         pass   completed       1       1       0         157/14     56
+langgraph    notebook-roundtrip         pass   completed       2       1       0         248/22     26
+langgraph    search-calc-capacity       pass   completed       2       1       0         612/34     28
+langgraph    fetch-calc-order-total     pass   completed       3       1       0         331/38    105
+langgraph    search-fetch-inventory     pass   completed       2       1       0         416/25     57
+langgraph    fetch-convert-usd          pass   completed       3       1       0         310/31    115
+langgraph    inventory-total-notebook   pass   completed       4       1       0         874/52    103
+langgraph    open-orders-audit          pass   completed       6       1       0        1343/59    171
+langgraph    recover-order-id           pass   completed       3       1       0         611/37    126
+langgraph    recover-calculator-syntax  pass   completed       3       1       0         392/32     83
+langgraph    recover-missing-note       pass   completed       3       1       0         406/41     36
+langgraph    long-manifest-audit        pass   completed       4       1       0       31938/52    178
+openai-agents calc-arithmetic            pass   completed       1       1       0         115/17     46
+openai-agents search-founder             pass   completed       1       1       0         263/20     20
+openai-agents fetch-order-status         pass   completed       1       1       0         157/14     51
+openai-agents notebook-roundtrip         pass   completed       2       1       0         248/22     23
+openai-agents search-calc-capacity       pass   completed       2       1       0         612/34     28
+openai-agents fetch-calc-order-total     pass   completed       3       1       0         331/38    130
+openai-agents search-fetch-inventory     pass   completed       2       1       0         416/25     70
+openai-agents fetch-convert-usd          pass   completed       3       1       0         310/31    116
+openai-agents inventory-total-notebook   pass   completed       4       1       0         874/52     95
+openai-agents open-orders-audit          pass   completed       6       1       0        1343/59    391
+openai-agents recover-order-id           pass   completed       3       1       0         611/37    110
+openai-agents recover-calculator-syntax  pass   completed       3       1       0         392/32     80
+openai-agents recover-missing-note       pass   completed       3       1       0         406/41     33
+openai-agents long-manifest-audit        pass   completed       4       1       0       31938/52    153
+pydantic-ai  calc-arithmetic            pass   completed       1       1       0         115/17    213
+pydantic-ai  search-founder             pass   completed       1       1       0         263/20     23
+pydantic-ai  fetch-order-status         pass   completed       1       1       0         157/14     63
+pydantic-ai  notebook-roundtrip         pass   completed       2       1       0         248/22     34
+pydantic-ai  search-calc-capacity       pass   completed       2       1       0         612/34     37
+pydantic-ai  fetch-calc-order-total     pass   completed       3       1       0         331/38    130
+pydantic-ai  search-fetch-inventory     pass   completed       2       1       0         416/25     73
+pydantic-ai  fetch-convert-usd          pass   completed       3       1       0         310/31    115
+pydantic-ai  inventory-total-notebook   pass   completed       4       1       0         874/52    110
+pydantic-ai  open-orders-audit          pass   completed       6       1       0        1343/59    172
+pydantic-ai  recover-order-id           pass   completed       3       1       0         611/37    105
+pydantic-ai  recover-calculator-syntax  pass   completed       3       1       0         392/32     88
+pydantic-ai  recover-missing-note       pass   completed       3       1       0         406/41     45
+pydantic-ai  long-manifest-audit        pass   completed       4       1       0       31938/52    204
+
+overlap: the most tool calls that ran at the same time in the run
+trimmed: old tool exchanges left out of model requests to fit the context budget
+70/70 passed

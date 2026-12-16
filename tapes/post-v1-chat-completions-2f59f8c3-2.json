@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "sequence": 2,
+  "recorded_at": "2026-12-16T05:42:31.985765709Z",
+  "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+      "Accept": [
+        "application/json"
+      ],
+      "Content-Type": [
+        "application/json"
+      ],
+      "User-Agent": [
+        "AsyncOpenAI/Python 3.61.0"
+      ],
+      "X-Stainless-Arch": [
+        "x64"
+      ],
+      "X-Stainless-Async": [
+        "async:asyncio"
+      ],
+      "X-Stainless-Lang": [
+        "python"
+      ],
+      "X-Stainless-Os": [
+        "Linux"
+      ],
+      "X-Stainless-Package-Version": [
+        "3.61.0"
+      ],
+      "X-Stainless-Read-Timeout": [
+        "600"
+      ],
+      "X-Stainless-Retry-Count": [
+        "0"
+      ],
+      "X-Stainless-Runtime": [
+        "CPython"
+      ],
+      "X-Stainless-Runtime-Version": [
+        "3.12.3"
+      ]
+    },
+    "body": {
+      "model": "fake-gpt",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a careful assistant for Kestrel Logistics. Use the tools to look things up and to compute; do not guess numbers. When you have the answer, reply with it in one short sentence."
+        },
+        {
+          "role": "user",
+          "content": "Who founded Kestrel Logistics?"
+        }
+      ],
+      "stream_options": {
+        "include_usage": true
+      },
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "calculator",
+            "description": "Evaluate an arithmetic expression with + - * / // % ** and parentheses.",
+            "parameters": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "expression": {
+                  "description": "Arithmetic, e.g. '(2 + 3) * 4.5'",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "expression"
+              ]
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "search",
+            "description": "Search the internal company documents. Returns matching documents in full.",
+            "parameters": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "query": {
+                  "description": "Keywords to look for",
+                  "type": "string"
+                },
+                "limit": {
+                  "default": 3,
+                  "maximum": 10,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "query"
+              ]
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "fetch",
+            "description": "GET a path from the internal HTTP API and return its JSON body.",
+            "parameters": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "description": "Path on the internal API, e.g. '/orders/A1'",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "notebook_write",
+            "description": "Save text in the notebook under a key, replacing any earlier text.",
+            "parameters": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "text"
+              ]
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "notebook_read",
+            "description": "Read the text saved under a key in the notebook.",
+            "parameters": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": [
+        "text/event-stream"
+      ],
+      "Date": [
+        "Wed, 16 Dec 2026 05:42:31 GMT"
+      ],
+      "Server": [
+        "BaseHTTP/0.6 Python/3.12.3"
+      ]
+    },
+    "latency_ms": 1.325,
+    "chunks": [
+      {
+        "delay_ms": 0.102,
+        "data": "data: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\", \"content\": \"\"}, \"finish_reason\": null}]}\n\ndata: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {\"tool_calls\": [{\"index\": 0, \"id\": \"call_1_0\", \"type\": \"function\", \"function\": {\"name\": \"search\", \"arguments\": \"\"}}]}, \"finish_reason\": null}]}\n\ndata: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {\"tool_calls\": [{\"index\": 0, \"function\": {\"arguments\": \"{\\\"query\\\": \\\"Kes\"}}]}, \"finish_reason\": null}]}\n\ndata: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {\"tool_calls\": [{\"index\": 0, \"function\": {\"arguments\": \"trel founded\\\"}\"}}]}, \"finish_reason\": null}]}\n\ndata: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": \"tool_calls\"}]}\n\ndata: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [], \"usage\": {\"prompt_tokens\": 53, \"completion_tokens\": 8, \"total_tokens\": 61}}\n\ndata: [DONE]\n\n"
+      }
+    ]
+  }
+}

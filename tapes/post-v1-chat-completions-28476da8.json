@@ -1,0 +1,290 @@
+{
+  "version": 1,
+  "sequence": 1,
+  "recorded_at": "2026-12-16T05:42:29.808131919Z",
+  "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+      "Accept": [
+        "application/json"
+      ],
+      "Content-Type": [
+        "application/json"
+      ],
+      "User-Agent": [
+        "AsyncOpenAI/Python 3.61.0"
+      ],
+      "X-Stainless-Arch": [
+        "x64"
+      ],
+      "X-Stainless-Async": [
+        "async:asyncio"
+      ],
+      "X-Stainless-Lang": [
+        "python"
+      ],
+      "X-Stainless-Os": [
+        "Linux"
+      ],
+      "X-Stainless-Package-Version": [
+        "3.61.0"
+      ],
+      "X-Stainless-Read-Timeout": [
+        "600"
+      ],
+      "X-Stainless-Retry-Count": [
+        "0"
+      ],
+      "X-Stainless-Runtime": [
+        "CPython"
+      ],
+      "X-Stainless-Runtime-Version": [
+        "3.12.3"
+      ]
+    },
+    "body": {
+      "model": "fake-gpt",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a careful assistant for Kestrel Logistics. Use the tools to look things up and to compute; do not guess numbers. When you have the answer, reply with it in one short sentence."
+        },
+        {
+          "role": "user",
+          "content": "Check orders A100, A101 and A102 using the order API from the internal docs. Save the ids of the orders that are not delivered in the notebook under 'open_orders', read the note back, and report those ids."
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_1_0",
+              "type": "function",
+              "function": {
+                "name": "search",
+                "arguments": "{\"query\": \"order API\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_1_0",
+          "content": "[{\"id\": \"api\", \"title\": \"Internal HTTP API\", \"text\": \"The order API lives at /orders/{id} and returns the status and line items of one order. Order ids are the letter A followed by three digits, such as A100. The inventory API lives at /inventory/{sku} and returns units on hand per warehouse. Exchange rates from EUR to other currencies are published at /rates.\"}, {\"id\": \"policies\", \"title\": \"Customer policies\", \"text\": \"Customers can return goods within a refund window of 45 days. Orders over 500 EUR ship free of charge. Order prices are quoted in EUR.\"}]"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_2_0",
+              "type": "function",
+              "function": {
+                "name": "fetch",
+                "arguments": "{\"path\": \"/orders/A100\"}"
+              }
+            },
+            {
+              "id": "call_2_1",
+              "type": "function",
+              "function": {
+                "name": "fetch",
+                "arguments": "{\"path\": \"/orders/A101\"}"
+              }
+            },
+            {
+              "id": "call_2_2",
+              "type": "function",
+              "function": {
+                "name": "fetch",
+                "arguments": "{\"path\": \"/orders/A102\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_2_0",
+          "content": "{\"id\": \"A100\", \"status\": \"in transit\", \"warehouse\": \"Ostrava\", \"items\": [{\"sku\": \"KX-7\", \"qty\": 3, \"unit_price_eur\": 19.5}]}"
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_2_1",
+          "content": "{\"id\": \"A101\", \"status\": \"delivered\", \"warehouse\": \"Lindgrove\", \"items\": [{\"sku\": \"KX-9\", \"qty\": 2, \"unit_price_eur\": 42.25}]}"
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_2_2",
+          "content": "{\"id\": \"A102\", \"status\": \"held at customs\", \"warehouse\": \"Port Senna\", \"items\": [{\"sku\": \"KX-7\", \"qty\": 10, \"unit_price_eur\": 19.5}]}"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_3_0",
+              "type": "function",
+              "function": {
+                "name": "notebook_write",
+                "arguments": "{\"key\": \"open_orders\", \"text\": \"A100, A102\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_3_0",
+          "content": "saved open_orders"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_4_0",
+              "type": "function",
+              "function": {
+                "name": "notebook_read",
+                "arguments": "{\"key\": \"open_orders\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_4_0",
+          "content": "A100, A102"
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "calculator",
+            "description": "Evaluate an arithmetic expression with + - * / // % ** and parentheses.",
+            "parameters": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "expression": {
+                  "description": "Arithmetic, e.g. '(2 + 3) * 4.5'",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "expression"
+              ]
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "search",
+            "description": "Search the internal company documents. Returns matching documents in full.",
+            "parameters": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "query": {
+                  "description": "Keywords to look for",
+                  "type": "string"
+                },
+                "limit": {
+                  "default": 3,
+                  "maximum": 10,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "query"
+              ]
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "fetch",
+            "description": "GET a path from the internal HTTP API and return its JSON body.",
+            "parameters": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "description": "Path on the internal API, e.g. '/orders/A1'",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "notebook_write",
+            "description": "Save text in the notebook under a key, replacing any earlier text.",
+            "parameters": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "text"
+              ]
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "notebook_read",
+            "description": "Read the text saved under a key in the notebook.",
+            "parameters": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": [
+        "application/json"
+      ],
+      "Date": [
+        "Wed, 16 Dec 2026 05:42:29 GMT"
+      ],
+      "Server": [
+        "BaseHTTP/0.6 Python/3.12.3"
+      ]
+    },
+    "latency_ms": 1.228,
+    "body": "{\"id\": \"chatcmpl-fake\", \"object\": \"chat.completion\", \"created\": 0, \"model\": \"fake-gpt\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"Orders not yet delivered: A100, A102.\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 339, \"completion_tokens\": 9, \"total_tokens\": 348}}"
+  }
+}
