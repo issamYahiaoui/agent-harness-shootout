@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.14.1](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.14.0...v0.14.1) (2026-12-16)
+
+### Bug Fixes
+
+* send the same requests from the Claude harness whatever the host ([218e1d0](https://github.com/issamYahiaoui/agent-harness-shootout/commit/218e1d02e3085cc849da3bd10da2407df70a0a4a))
+
 ## [0.14.0](https://github.com/issamYahiaoui/agent-harness-shootout/compare/v0.13.0...v0.14.0) (2026-12-15)
 
 ### Features
