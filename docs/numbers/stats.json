@@ -6,7 +6,7 @@
     "Mako": 20
   },
   "python_tests": {
-    "Python": 2348,
+    "Python": 2367,
     "JSON": 40
   },
   "web_source": {
@@ -16,14 +16,14 @@
   "baseline_loop_lines": 146,
   "python_runtime_dependencies": 19,
   "web_runtime_dependencies": 6,
-  "tests": 337,
+  "tests": 339,
   "test_run": {
-    "passed": 337,
+    "passed": 339,
     "coverage_percent": 94.5,
-    "wall_s": 152.2
+    "wall_s": 201.9
   },
   "image_size_bytes": 305347509,
-  "commit": "f267ac4",
-  "date": "2026-12-15",
-  "machine": "Linux x86_64, 4 CPU, Python 3.12.16"
+  "commit": "44d4f2b",
+  "date": "2026-12-16",
+  "machine": "Linux x86_64, 4 CPU, Python 3.12.3"
 }
