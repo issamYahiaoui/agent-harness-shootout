@@ -42,8 +42,8 @@ jobs:
           if [ "$RECORD" = true ]; then
             echo "record=true" >> "$GITHUB_OUTPUT"
           elif ! find tapes -name '*.json' | grep -q .; then
-            echo "::notice title=Tapes::No tapes committed: recording from the scripted model."
-            echo "record=true" >> "$GITHUB_OUTPUT"
+            echo "::error title=Tapes::No tapes in tapes/: record them with 'make tapes-record'."
+            exit 1
           fi
           if [ -n "$TAPE_UPSTREAM" ] && [ -z "$SHOOTOUT_MODEL_API_KEY" ]; then
             echo "::error title=Tapes::Set the SHOOTOUT_MODEL_API_KEY secret to record from $TAPE_UPSTREAM."
@@ -68,6 +68,12 @@ jobs:
       - name: Replay the committed tapes
         if: steps.plan.outputs.record != 'true'
         run: make tapes-replay
+      - name: Show the requests that had no tape
+        if: failure()
+        run: |
+          for log in "$RUNNER_TEMP/tape.log" "${TMPDIR:-/tmp}/tape.log"; do
+            [ -f "$log" ] && grep -m 3 'msg="no tape"' "$log" || true
+          done
       - uses: actions/upload-artifact@v6
         if: steps.plan.outputs.record == 'true'
         with:

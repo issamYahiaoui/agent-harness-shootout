@@ -34,3 +34,13 @@ def test_points_the_cli_at_the_local_endpoint_with_its_own_config() -> None:
     assert env["ANTHROPIC_API_KEY"] == "shootout-local-endpoint"
     assert env["CLAUDE_CONFIG_DIR"] == "/tmp/run-home"
     assert env["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] == "1"
+
+
+def test_sends_the_sdks_entrypoint_whatever_the_host_set() -> None:
+    inside_claude_code = cli_environment(
+        {"CLAUDE_CODE_ENTRYPOINT": "cli"}, "http://127.0.0.1:9000", "/tmp/run-home"
+    )
+    plain_shell = cli_environment({}, "http://127.0.0.1:9000", "/tmp/run-home")
+
+    assert inside_claude_code["CLAUDE_CODE_ENTRYPOINT"] == "sdk-py"
+    assert inside_claude_code == plain_shell
