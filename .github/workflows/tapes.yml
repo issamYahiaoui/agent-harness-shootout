@@ -68,6 +68,12 @@ jobs:
       - name: Replay the committed tapes
         if: steps.plan.outputs.record != 'true'
         run: make tapes-replay
+      - name: Show the requests that had no tape
+        if: failure()
+        run: |
+          for log in "$RUNNER_TEMP/tape.log" "${TMPDIR:-/tmp}/tape.log"; do
+            [ -f "$log" ] && grep -m 3 'msg="no tape"' "$log" || true
+          done
       - uses: actions/upload-artifact@v6
         if: steps.plan.outputs.record == 'true'
         with:
