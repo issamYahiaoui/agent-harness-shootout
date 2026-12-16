@@ -120,6 +120,9 @@ def cli_environment(host: Mapping[str, str], base_url: str, home: str) -> dict[s
         "ANTHROPIC_API_KEY": "shootout-local-endpoint",
         "CLAUDE_CONFIG_DIR": home,
         "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+        # The SDK's own value. Cleared, the CLI names itself instead, and the requests a run
+        # sends would depend on whether it was started from inside Claude Code.
+        "CLAUDE_CODE_ENTRYPOINT": "sdk-py",
     }
 
 
