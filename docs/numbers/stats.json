@@ -20,10 +20,10 @@
   "test_run": {
     "passed": 340,
     "coverage_percent": 94.5,
-    "wall_s": 195.3
+    "wall_s": 150.9
   },
-  "image_size_bytes": 305347509,
-  "commit": "f35d321",
+  "image_size_bytes": 305346206,
+  "commit": "78931fd",
   "date": "2026-12-16",
-  "machine": "Linux x86_64, 4 CPU, Python 3.12.3"
+  "machine": "Linux x86_64, 4 CPU, Python 3.12.16"
 }
