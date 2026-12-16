@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sequence": 1,
-  "recorded_at": "2026-12-16T05:42:33.271039683Z",
+  "recorded_at": "2026-12-16T06:01:18.487460245Z",
   "request": {
     "method": "POST",
     "path": "/v1/chat/completions",
@@ -256,16 +256,16 @@
         "text/event-stream"
       ],
       "Date": [
-        "Wed, 16 Dec 2026 05:42:33 GMT"
+        "Wed, 16 Dec 2026 06:01:18 GMT"
       ],
       "Server": [
         "BaseHTTP/0.6 Python/3.12.3"
       ]
     },
-    "latency_ms": 2.624,
+    "latency_ms": 2.095,
     "chunks": [
       {
-        "delay_ms": 0.109,
+        "delay_ms": 0.174,
         "data": "data: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\", \"content\": \"\"}, \"finish_reason\": null}]}\n\ndata: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"79 pallets are flagged for inspec\"}, \"finish_reason\": null}]}\n\ndata: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"tion across the three warehouses.\"}, \"finish_reason\": null}]}\n\ndata: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": \"stop\"}]}\n\ndata: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [], \"usage\": {\"prompt_tokens\": 10568, \"completion_tokens\": 16, \"total_tokens\": 10584}}\n\ndata: [DONE]\n\n"
       }
     ]

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sequence": 2,
-  "recorded_at": "2026-12-16T05:42:30.701093147Z",
+  "recorded_at": "2026-12-16T06:01:16.094449109Z",
   "request": {
     "method": "POST",
     "path": "/v1/chat/completions",
@@ -214,13 +214,13 @@
         "application/json"
       ],
       "Date": [
-        "Wed, 16 Dec 2026 05:42:30 GMT"
+        "Wed, 16 Dec 2026 06:01:16 GMT"
       ],
       "Server": [
         "BaseHTTP/0.6 Python/3.12.3"
       ]
     },
-    "latency_ms": 1.493,
+    "latency_ms": 1.49,
     "body": "{\"id\": \"chatcmpl-fake\", \"object\": \"chat.completion\", \"created\": 0, \"model\": \"fake-gpt\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"Lindgrove has 30 units of KX-9 on hand.\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 182, \"completion_tokens\": 9, \"total_tokens\": 191}}"
   }
 }

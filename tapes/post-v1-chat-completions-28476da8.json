@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sequence": 1,
-  "recorded_at": "2026-12-16T05:42:29.808131919Z",
+  "recorded_at": "2026-12-16T06:01:15.208492672Z",
   "request": {
     "method": "POST",
     "path": "/v1/chat/completions",
@@ -278,13 +278,13 @@
         "application/json"
       ],
       "Date": [
-        "Wed, 16 Dec 2026 05:42:29 GMT"
+        "Wed, 16 Dec 2026 06:01:15 GMT"
       ],
       "Server": [
         "BaseHTTP/0.6 Python/3.12.3"
       ]
     },
-    "latency_ms": 1.228,
+    "latency_ms": 1.1,
     "body": "{\"id\": \"chatcmpl-fake\", \"object\": \"chat.completion\", \"created\": 0, \"model\": \"fake-gpt\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"Orders not yet delivered: A100, A102.\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 339, \"completion_tokens\": 9, \"total_tokens\": 348}}"
   }
 }

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sequence": 1,
-  "recorded_at": "2026-12-16T05:42:18.214676786Z",
+  "recorded_at": "2026-12-16T06:01:03.250362302Z",
   "request": {
     "method": "POST",
     "path": "/v1/chat/completions",
@@ -218,16 +218,16 @@
         "text/event-stream"
       ],
       "Date": [
-        "Wed, 16 Dec 2026 05:42:18 GMT"
+        "Wed, 16 Dec 2026 06:01:03 GMT"
       ],
       "Server": [
         "BaseHTTP/0.6 Python/3.12.3"
       ]
     },
-    "latency_ms": 1.139,
+    "latency_ms": 1.263,
     "chunks": [
       {
-        "delay_ms": 0.108,
+        "delay_ms": 0.102,
         "data": "data: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\", \"content\": \"\"}, \"finish_reason\": null}]}\n\ndata: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"The three warehouses hold\"}, \"finish_reason\": null}]}\n\ndata: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" 10,050 pallets in total.\"}, \"finish_reason\": null}]}\n\ndata: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": \"stop\"}]}\n\ndata: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [], \"usage\": {\"prompt_tokens\": 275, \"completion_tokens\": 12, \"total_tokens\": 287}}\n\ndata: [DONE]\n\n"
       }
     ]

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sequence": 1,
-  "recorded_at": "2026-12-16T05:42:29.130630107Z",
+  "recorded_at": "2026-12-16T06:01:14.547333049Z",
   "request": {
     "method": "POST",
     "path": "/v1/chat/completions",
@@ -195,13 +195,13 @@
         "application/json"
       ],
       "Date": [
-        "Wed, 16 Dec 2026 05:42:29 GMT"
+        "Wed, 16 Dec 2026 06:01:14 GMT"
       ],
       "Server": [
         "BaseHTTP/0.6 Python/3.12.3"
       ]
     },
-    "latency_ms": 1.326,
+    "latency_ms": 1.446,
     "body": "{\"id\": \"chatcmpl-fake\", \"object\": \"chat.completion\", \"created\": 0, \"model\": \"fake-gpt\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"Order A102 is held at customs.\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 95, \"completion_tokens\": 7, \"total_tokens\": 102}}"
   }
 }

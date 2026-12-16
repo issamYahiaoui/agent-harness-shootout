@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sequence": 1,
-  "recorded_at": "2026-12-16T05:42:29.401998551Z",
+  "recorded_at": "2026-12-16T06:01:14.846870493Z",
   "request": {
     "method": "POST",
     "path": "/v1/chat/completions",
@@ -176,13 +176,13 @@
         "application/json"
       ],
       "Date": [
-        "Wed, 16 Dec 2026 05:42:29 GMT"
+        "Wed, 16 Dec 2026 06:01:14 GMT"
       ],
       "Server": [
         "BaseHTTP/0.6 Python/3.12.3"
       ]
     },
-    "latency_ms": 1.68,
+    "latency_ms": 1.334,
     "body": "{\"id\": \"chatcmpl-fake\", \"object\": \"chat.completion\", \"created\": 0, \"model\": \"fake-gpt\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": null, \"tool_calls\": [{\"id\": \"call_1_0\", \"type\": \"function\", \"function\": {\"name\": \"fetch\", \"arguments\": \"{\\\"path\\\": \\\"/orders/A101\\\"}\"}}, {\"id\": \"call_1_1\", \"type\": \"function\", \"function\": {\"name\": \"fetch\", \"arguments\": \"{\\\"path\\\": \\\"/rates\\\"}\"}}]}, \"finish_reason\": \"tool_calls\"}], \"usage\": {\"prompt_tokens\": 75, \"completion_tokens\": 13, \"total_tokens\": 88}}"
   }
 }

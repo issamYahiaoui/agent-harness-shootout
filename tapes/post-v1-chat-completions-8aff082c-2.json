@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sequence": 2,
-  "recorded_at": "2026-12-16T05:42:31.585587955Z",
+  "recorded_at": "2026-12-16T06:01:16.739982548Z",
   "request": {
     "method": "POST",
     "path": "/v1/chat/completions",
@@ -233,13 +233,13 @@
         "application/json"
       ],
       "Date": [
-        "Wed, 16 Dec 2026 05:42:31 GMT"
+        "Wed, 16 Dec 2026 06:01:16 GMT"
       ],
       "Server": [
         "BaseHTTP/0.6 Python/3.12.3"
       ]
     },
-    "latency_ms": 1.27,
+    "latency_ms": 1.392,
     "body": "{\"id\": \"chatcmpl-fake\", \"object\": \"chat.completion\", \"created\": 0, \"model\": \"fake-gpt\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"There was no note, so I saved one; it says: dock 7 closed.\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 108, \"completion_tokens\": 14, \"total_tokens\": 122}}"
   }
 }

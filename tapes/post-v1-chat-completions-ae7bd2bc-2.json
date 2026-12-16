@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sequence": 2,
-  "recorded_at": "2026-12-16T05:42:33.06569345Z",
+  "recorded_at": "2026-12-16T06:01:18.321196258Z",
   "request": {
     "method": "POST",
     "path": "/v1/chat/completions",
@@ -237,16 +237,16 @@
         "text/event-stream"
       ],
       "Date": [
-        "Wed, 16 Dec 2026 05:42:33 GMT"
+        "Wed, 16 Dec 2026 06:01:18 GMT"
       ],
       "Server": [
         "BaseHTTP/0.6 Python/3.12.3"
       ]
     },
-    "latency_ms": 1.182,
+    "latency_ms": 1.315,
     "chunks": [
       {
-        "delay_ms": 0.094,
+        "delay_ms": 0.11,
         "data": "data: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\", \"content\": \"\"}, \"finish_reason\": null}]}\n\ndata: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"There was no note, so I saved\"}, \"finish_reason\": null}]}\n\ndata: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" one; it says: dock 7 closed.\"}, \"finish_reason\": null}]}\n\ndata: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": \"stop\"}]}\n\ndata: {\"id\": \"chatcmpl-fake\", \"created\": 0, \"model\": \"fake-gpt\", \"object\": \"chat.completion.chunk\", \"choices\": [], \"usage\": {\"prompt_tokens\": 108, \"completion_tokens\": 14, \"total_tokens\": 122}}\n\ndata: [DONE]\n\n"
       }
     ]

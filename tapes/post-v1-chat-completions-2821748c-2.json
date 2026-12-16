@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sequence": 2,
-  "recorded_at": "2026-12-16T05:42:33.002937386Z",
+  "recorded_at": "2026-12-16T06:01:18.250921534Z",
   "request": {
     "method": "POST",
     "path": "/v1/chat/completions",
@@ -218,13 +218,13 @@
         "text/event-stream"
       ],
       "Date": [
-        "Wed, 16 Dec 2026 05:42:33 GMT"
+        "Wed, 16 Dec 2026 06:01:18 GMT"
       ],
       "Server": [
         "BaseHTTP/0.6 Python/3.12.3"
       ]
     },
-    "latency_ms": 1.215,
+    "latency_ms": 1.54,
     "chunks": [
       {
         "delay_ms": 0.1,

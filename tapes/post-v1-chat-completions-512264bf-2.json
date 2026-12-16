@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sequence": 2,
-  "recorded_at": "2026-12-16T05:42:31.404759058Z",
+  "recorded_at": "2026-12-16T06:01:16.591343721Z",
   "request": {
     "method": "POST",
     "path": "/v1/chat/completions",
@@ -214,13 +214,13 @@
         "application/json"
       ],
       "Date": [
-        "Wed, 16 Dec 2026 05:42:31 GMT"
+        "Wed, 16 Dec 2026 06:01:16 GMT"
       ],
       "Server": [
         "BaseHTTP/0.6 Python/3.12.3"
       ]
     },
-    "latency_ms": 1.27,
+    "latency_ms": 1.469,
     "body": "{\"id\": \"chatcmpl-fake\", \"object\": \"chat.completion\", \"created\": 0, \"model\": \"fake-gpt\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": null, \"tool_calls\": [{\"id\": \"call_3_0\", \"type\": \"function\", \"function\": {\"name\": \"fetch\", \"arguments\": \"{\\\"path\\\": \\\"/orders/A101\\\"}\"}}]}, \"finish_reason\": \"tool_calls\"}], \"usage\": {\"prompt_tokens\": 217, \"completion_tokens\": 7, \"total_tokens\": 224}}"
   }
 }

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sequence": 1,
-  "recorded_at": "2026-12-16T05:42:30.267616234Z",
+  "recorded_at": "2026-12-16T06:01:15.654127801Z",
   "request": {
     "method": "POST",
     "path": "/v1/chat/completions",
@@ -252,13 +252,13 @@
         "application/json"
       ],
       "Date": [
-        "Wed, 16 Dec 2026 05:42:30 GMT"
+        "Wed, 16 Dec 2026 06:01:15 GMT"
       ],
       "Server": [
         "BaseHTTP/0.6 Python/3.12.3"
       ]
     },
-    "latency_ms": 1.214,
+    "latency_ms": 1.586,
     "body": "{\"id\": \"chatcmpl-fake\", \"object\": \"chat.completion\", \"created\": 0, \"model\": \"fake-gpt\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"79 pallets are flagged for inspection across the three warehouses.\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 10568, \"completion_tokens\": 16, \"total_tokens\": 10584}}"
   }
 }
