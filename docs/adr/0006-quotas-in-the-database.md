@@ -27,4 +27,4 @@ later run as several replicas, so limits held in process memory would reset or d
   the rate limit by the number in flight, and runs in flight can overshoot the budget by their
   own tokens. Each overshoot is bounded by the step limit; a demo accepts that over a lock.
 - Without `SHOOTOUT_DATABASE_URL` the deployed container keeps quotas in SQLite inside the
-  container, so they reset when it sleeps (backlog item 3 moves storage to Neon).
+  container, so they reset when it sleeps (ADR 0007 moves storage to Neon).
